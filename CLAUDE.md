@@ -1,92 +1,100 @@
 # CLAUDE.md
 
-Bu dosya, Claude Code'un bu projede nasıl çalışacağını anlatır.
+How Claude Code works in this project.
 
-## Ne yapar
+## What it does
 
-`yazivideo`, girdi olarak yalnızca bir yazı (düz metin) alır ve seslendirmeli bir açıklayıcı video üretir:
-düz illüstrasyon tarzı figürler, gerçek fotoğraf ve tablolar, haritalar, kelime kelime altyazı.
-Seslendirme cümle cümle üretilir ve her görsel vuruş kendi cümlelerinin ses süresi kadar sürer;
-görüntü ile ses bu yüzden kaymaz.
+`animate-studio` takes only an article (plain Turkish text) as input and produces a narrated explainer video:
+flat illustrated figures, real photos and paintings, maps, word-by-word subtitles.
+Narration is produced sentence by sentence and every visual beat lasts exactly as long as the audio of its
+sentences, so picture and sound never drift.
 
-## Akış
+The codebase is English. The videos are Turkish: narration, subtitles and on-screen text. Turkish strings that
+the code itself puts on screen live in `ui_strings.py`.
 
-```
-yazi.txt
-  -> metin.py           temizle (foto altı, tanıtım satırları), başlık/bölüm/cümle ayır   -> calisma/<ad>/metin.json
-  -> plan/              vuruş planı: Claude (llm.py) ya da kural tabanlı (kural.py),
-                        sema.py ile doğrulanır ve onarılır                                -> calisma/<ad>/plan.json
-  -> tts/seslendir.py   cümle başına ses, sessizlik kırpma, kelime zamanları,
-                        vuruş başına birleşik ses                                          -> calisma/<ad>/zaman.json
-  -> gorsel/            Wikimedia Commons'tan serbest lisanslı görsel, işleme, atıf        -> calisma/<ad>/gorseller/
-  -> sahne/video.py     Manim sahnesi: vuruşları şablonlarla çizer, altyazıyı sürer        -> cikti/<ad>_<format>_<kalite>.mp4
-```
-
-`plan.json` elle düzenlenebilir; `yazivideo render <ad>` düzenlenmiş planla yeniden üretir.
-
-## Komutlar
+## Flow
 
 ```
-pip install -e ".[hepsi]"                       # kurulum (Linux: önce libpango1.0-dev libcairo2-dev pkg-config)
-make test                                       # birim testleri (render gerektirmez)
-yazivideo olustur yazi.txt                      # tek adımda video
-yazivideo olustur yazi.txt --format yatay --kalite dusuk --tts espeak
-yazivideo planla yazi.txt                       # sadece plan
-yazivideo render <ad>                           # mevcut planla yeniden render
-yazivideo katalog                               # şablon kataloğu (LLM'e verilen metin)
-make ornek                                      # örnek yazı + elle yazılmış örnek plan
+article.txt
+  -> article.py         clean (photo captions, promo lines), split title/sections/sentences  -> work/<name>/article.json
+  -> plan/              beat plan: Claude (llm.py) or rule-based (rules.py),
+                        validated and repaired by schema.py                                   -> work/<name>/plan.json
+  -> tts/narrate.py     audio per sentence, silence trimming, word times,
+                        joined audio per beat                                                  -> work/<name>/timing.json
+  -> images/            freely licensed images from Wikimedia Commons, processing, credits    -> work/<name>/images/
+  -> scene/video.py     Manim scene: draws the beats with templates, drives the subtitles     -> output/<name>_<format>_<quality>.mp4
 ```
 
-## Klasörler
+`plan.json` can be edited by hand; `animate-studio render <name>` produces the video again from the edited plan.
+
+## Commands
 
 ```
-src/yazivideo/
-  metin.py              yazı ayrıştırma
-  plan/sema.py          plan biçimi, doğrulama ve onarım
-  plan/kural.py         çevrimdışı planlayıcı (anahtar sözcükler: yer, tarih, para, rol, nesne)
-  plan/llm.py           Claude planlayıcı (ANTHROPIC_API_KEY)
-  tts/motorlar.py       piper | edge | espeak
-  tts/hizalama.py       kelime zamanları (hece tahmini ya da faster-whisper), altyazı öbekleri
-  tts/seslendir.py      cümle ve vuruş sesleri, zaman.json
-  gorsel/kaynak.py      Wikimedia Commons arama, lisans süzgeci, önbellek
-  gorsel/isle.py        kırpma, daire maskesi, sıcak ton, rembg ile kesit, yer tutucu
-  sahne/tema.py         renkler, yazı, Yerlesim (dikey/yatay/kare konumları)
-  sahne/figurler.py     figür üreteci (roller, saç, şapka, gözlük, kollar ve pozlar)
-  sahne/ikonlar.py      nesne ikonları (IKONLAR sözlüğü)
-  sahne/harita.py       Natural Earth haritası, daireye kırpma
-  sahne/sablonlar.py    sahne şablonları (SABLONLAR); docstring'ler LLM kataloğudur
-  sahne/efektler.py     kodla üretilen ses efektleri ve fon müziği
-  sahne/video.py        YaziVideosu sahnesi ve render()
-ornekler/               örnek yazı ve örnek plan
-calisma/, cikti/, onbellek/   üretilen dosyalar (git'e girmez)
+pip install -e ".[all]"                          # install (Linux: first libpango1.0-dev libcairo2-dev pkg-config)
+make test                                        # unit tests (no rendering needed)
+animate-studio create article.txt                # video in one step
+animate-studio create article.txt --format horizontal --quality low --tts espeak
+animate-studio plan article.txt                  # plan only
+animate-studio render <name>                     # render again with the existing plan
+animate-studio catalog                           # template catalog (the text given to the LLM)
+make sample                                      # sample article + hand-written sample plan
 ```
 
-## Kurallar
+## Folders
 
-1. **Zamanlama sesten gelir.** Bir şablon kendi süresini belirlemez. Animasyonları `s.oynat(..., rt=...)` ile
-   oynat; `oynat` kalan süreye göre kısaltır. Bekleme için `s.bekle(t)`, kalan süre için `s.kalan()`.
-   Doğrudan `self.play` ya da `self.wait` kullanma.
-2. **Yeni şablon** `@sablon("ad")` ile kaydedilir, `f(s, p)` imzalıdır, oluşturduğu her şeyi bir `Group`
-   olarak döndürür. Docstring'de amaç ve `params:` zorunlu; LLM yalnızca docstring'i görür. Kural tabanlı
-   planlayıcıda da (`kural.sec`) uygun yerde seçilmesini sağla. Testler katalogun eksiksiz olduğunu kontrol eder.
-3. **Güncelleyici (updater) ekleyen şablon**, nesneyi `s.guncelleyiciler` listesine ekler; sahne bir sonraki
-   vuruşta temizler (bkz. gorsel şablonundaki yakınlaşma).
-4. **Konumlar `s.Y` üzerinden.** Sabit koordinat yazma; `s.Y.dm` (daire merkezi), `s.Y.dr` (yarıçap), `s.Y.zy`
-   (zemin), `s.Y.ay` (altyazı), `s.Y.ey` (etiket bandı), `s.Y.W`, `s.Y.H`, `s.Y.olcek`, `s.Y.yazi_olcek`.
-   Her şablon dikey, yatay ve kare formatta çalışmalı.
-5. **Renkler ve yazı `tema.py`'den.** `yazi()` fonksiyonunu kullan, Text'i doğrudan çağırma.
-6. **Görseller yalnızca serbest lisanslı.** `gorsel/kaynak.py` kamu malı, CC0, CC BY ve CC BY-SA dışını reddeder;
-   NC ve ND kabul edilmez. Atıf `kaynaklar` listesine ve videonun kapanış kartına girer. Bu süzgeci gevşetme.
-7. **Yazının metni koda girmez.** Testlerde ve örneklerde özgün, kısa metinler kullan.
-8. **Uzun çizgi ve orta çizgi kullanılmaz** (U+2014, U+2013): ekrandaki yazılarda, belgelerde, yorumlarda.
-9. **Doğrulama.** Şablon ya da sahne değişikliğinden sonra: `make test`, ardından
-   `yazivideo olustur ornekler/ornek_yazi.txt --plan ornekler/ornek_plan.json --kalite dusuk --tts espeak`
-   ve çıktıdan kare alıp bak (taşan yazı, daire dışına çıkan öğe, üst üste binme, boş kare).
-   Hem `--format dikey` hem `--format yatay` dene.
+```
+src/animate_studio/
+  article.py            article parsing, tr_lower / tr_upper
+  settings.py           config loading, paths, formats and quality presets
+  ui_strings.py         Turkish text the code puts on screen (closing card heading, credits)
+  plan/schema.py        plan format, validation and repair
+  plan/rules.py         offline planner (keyword tables keyed by Turkish words: place, date, money, role, object)
+  plan/llm.py           Claude planner (ANTHROPIC_API_KEY)
+  tts/engines.py        piper | edge | espeak
+  tts/alignment.py      word times (syllable estimate or faster-whisper), subtitle chunks
+  tts/audio.py          reading, writing, trimming audio
+  tts/narrate.py        sentence and beat audio, timing.json
+  images/sources.py     Wikimedia Commons search, license filter, cache
+  images/process.py     cropping, circle mask, warm tone, cutout with rembg
+  scene/theme.py        colours, text, Layout (vertical/horizontal/square positions)
+  scene/figures.py      figure generator (roles, hair, hats, glasses, arms and poses)
+  scene/icons.py        object icons (ICONS table)
+  scene/maps.py         Natural Earth map, clipping to the circle
+  scene/templates.py    scene templates (TEMPLATES); their docstrings are the LLM catalog
+  scene/sfx.py          sound effects and background music generated in code
+  scene/video.py        ArticleVideo scene and render()
+examples/               sample article and sample plan
+work/, output/, cache/  generated files (not in git)
+```
 
-## Yapılabilecek iyileştirmeler
+## Rules
 
-- Figürlere yeni roller ve pozlar, ikon kütüphanesini genişletmek
-- Vuruşlar arası geçişte nesne dönüşümleri (şu an solarak geçiş)
-- Rijksmuseum gibi API anahtarı isteyen ek görsel kaynakları
-- Piper'ın hizalama çıktısı ya da whisper ile kelime zamanlarını varsayılan yapmak
+1. **Timing comes from the audio.** A template never sets its own duration. Play animations with
+   `s.timed_play(..., rt=...)`; it shortens them to the time left. Wait with `s.timed_wait(t)`; the time left is
+   `s.time_left()`. Never call `self.play` or `self.wait` directly.
+2. **A new template** is registered with `@template("name")`, has the signature `f(s, p)` and returns everything it
+   creates as one `Group`. Its docstring must state the purpose and `params:`; the LLM only sees the docstring.
+   Make the rule-based planner (`rules.choose`) pick it where it fits. Tests check that the catalog is complete.
+3. **A template that adds an updater** appends the object to `s.beat_updaters`; the scene clears them at the next
+   beat (see the zoom in the image template).
+4. **Positions come from `s.L`.** Never write fixed coordinates; use `s.L.circle_center`, `s.L.circle_r`,
+   `s.L.ground_y`, `s.L.subtitle_y`, `s.L.label_y`, `s.L.W`, `s.L.H`, `s.L.figure_scale`, `s.L.text_scale`.
+   Every template must work in vertical, horizontal and square format.
+5. **Colours and text come from `theme.py`.** Use `make_text()`, never call `Text` directly.
+6. **Images are freely licensed only.** `images/sources.py` rejects everything except public domain, CC0, CC BY
+   and CC BY-SA; NC and ND are never accepted. Credits go into the `sources` list and onto the closing card.
+   Never loosen this filter.
+7. **Article text never goes into code.** Tests and examples use short, original texts.
+8. **No em dash or en dash** (U+2014, U+2013): not on screen, not in docs, not in comments. Where code must match
+   them, write `\N{EN DASH}` / `\N{EM DASH}` escapes.
+9. **Verification.** After a template or scene change: `make test`, then
+   `animate-studio create examples/sample_article.txt --plan examples/sample_plan.json --quality low --tts espeak`
+   and look at frames from the output (overflowing text, items outside the circle, overlaps, empty frames).
+   Try both `--format vertical` and `--format horizontal`.
+
+## Possible improvements
+
+- New roles and poses for figures, a larger icon library
+- Object transforms between beats (today beats cross-fade)
+- Extra image sources that need an API key, such as Rijksmuseum
+- Piper's alignment output or whisper as the default source of word times

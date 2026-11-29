@@ -1,18 +1,18 @@
-.PHONY: kurulum test ornek ornek-kural katalog
+.PHONY: install test sample sample-rules catalog
 
-kurulum:
-	pip install -e ".[hepsi]"
+install:
+	pip install -e ".[all]"
 
 test:
 	python -m pytest -q
 
-# Elle hazırlanmış örnek planla (LLM çıktısı biçiminde)
-ornek:
-	yazivideo olustur ornekler/ornek_yazi.txt --plan ornekler/ornek_plan.json --kalite dusuk
+# With the hand-written sample plan (in the format the planner produces)
+sample:
+	animate-studio create examples/sample_article.txt --plan examples/sample_plan.json --quality low
 
-# Planı araç kendisi çıkarsın (ANTHROPIC_API_KEY varsa Claude, yoksa kural tabanlı)
-ornek-kural:
-	yazivideo olustur ornekler/ornek_yazi.txt --kalite dusuk
+# Let the tool make the plan (Claude if ANTHROPIC_API_KEY is set, rule-based otherwise)
+sample-rules:
+	animate-studio create examples/sample_article.txt --quality low
 
-katalog:
-	yazivideo katalog
+catalog:
+	animate-studio catalog

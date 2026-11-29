@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "yazivideo"
+name = "animate-studio"
 version = "0.1.0"
-description = "Bir yazıyı, seslendirmesi görüntüyle senkron, illüstrasyonlu ve altyazılı bir videoya dönüştürür"
+description = "Turns an article into an illustrated, subtitled video whose narration is in sync with the picture"
 requires-python = ">=3.10"
 dependencies = ["manim>=0.19", "pyyaml", "pillow", "numpy", "piper-tts"]
 
@@ -13,12 +13,12 @@ dependencies = ["manim>=0.19", "pyyaml", "pillow", "numpy", "piper-tts"]
 llm = ["anthropic"]
 edge = ["edge-tts"]
 whisper = ["faster-whisper"]
-kesit = ["rembg"]
+cutout = ["rembg"]
 dev = ["pytest"]
-hepsi = ["anthropic", "edge-tts", "faster-whisper", "rembg", "pytest"]
+all = ["anthropic", "edge-tts", "faster-whisper", "rembg", "pytest"]
 
 [project.scripts]
-yazivideo = "yazivideo.cli:main"
+animate-studio = "animate_studio.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

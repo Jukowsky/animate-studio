@@ -1,32 +1,32 @@
 video:
-  format: dikey          # dikey (9:16, Shorts/Reels) | yatay (16:9, YouTube) | kare
-  kalite: yuksek         # dusuk (hızlı önizleme) | orta | yuksek
+  format: vertical       # vertical (9:16, Shorts/Reels) | horizontal (16:9, YouTube) | square
+  quality: high          # low (fast preview) | medium | high
 
-planlayici:
-  tur: otomatik          # otomatik: ANTHROPIC_API_KEY varsa Claude, yoksa kural tabanlı | llm | kural
+planner:
+  kind: auto             # auto: Claude if ANTHROPIC_API_KEY is set, rule-based otherwise | llm | rules
   model: claude-sonnet-5-5
 
 tts:
-  motor: piper           # piper (çevrimdışı, açık kaynak) | edge (çevrimiçi, daha doğal) | espeak (yedek)
-  hiz: 1.0
-  piper_ses: tr_TR-fahrettin-medium      # diğerleri: tr_TR-fettah-medium, tr_TR-dfki-medium
-  edge_ses: tr-TR-AhmetNeural            # ya da tr-TR-EmelNeural
-  hizalama: hece         # hece (hızlı tahmin) | whisper (faster-whisper ile gerçek kelime zamanları)
+  engine: piper          # piper (offline, open source) | edge (online, more natural) | espeak (fallback)
+  rate: 1.0
+  piper_voice: tr_TR-fahrettin-medium    # others: tr_TR-fettah-medium, tr_TR-dfki-medium
+  edge_voice: tr-TR-AhmetNeural          # or tr-TR-EmelNeural
+  alignment: syllable    # syllable (fast estimate) | whisper (real word times with faster-whisper)
   whisper_model: small
 
-altyazi:
-  max_kelime: 3
-  max_karakter: 20
+subtitles:
+  max_words: 3
+  max_chars: 20
 
-gorsel:
-  indir: true            # Wikimedia Commons'tan serbest lisanslı görsel ara
-  sicak_ton: true
+images:
+  download: true         # search Wikimedia Commons for freely licensed images
+  warm_tone: true
 
-gorunum:
-  muzik: true
-  efektler: true
-  altyazi_vurgu: true    # o an okunan kelime sarı
-  yazi_tipi: ""          # boşsa sistem varsayılanı, örn "Montserrat"
+look:
+  music: true
+  sfx: true
+  subtitle_highlight: true   # the word being spoken is yellow
+  font: ""               # empty: system default, e.g. "Montserrat"
 
-metin:
-  kaynak: ""             # kapanış kartında gösterilecek metin kaynağı, örn "Emre Alım, soL Haber"
+article:
+  source: ""             # article source shown on the closing card, e.g. "Author Name, Publication"

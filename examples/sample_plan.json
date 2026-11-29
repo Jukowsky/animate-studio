@@ -1,0 +1,25 @@
+{
+ "beats": [
+  {"sentences": [], "template": "title", "params": {"text": "Amsterdam'da ilk hisse", "subtitle": "400 yıl önce bir şirket doğuyor"}, "duration": 2.6},
+  {"sentences": [0], "template": "map", "label": "KÜÇÜK ÜLKE, BÜYÜK DENİZ", "ground": "green",
+   "params": {"countries": ["Netherlands", "Spain", "France", "Portugal"], "highlight": {"Netherlands": "blue", "Spain": "orange"},
+              "points": [{"name": "AMSTERDAM", "lat": 52.37, "lon": 4.9}]}},
+  {"sentences": [1], "template": "object", "params": {"icon": "ship", "name": "deniz ticareti"}},
+  {"sentences": [2], "template": "map",
+   "params": {"countries": ["Netherlands", "South Africa", "Indonesia"], "highlight": {"Netherlands": "blue"},
+              "points": [{"name": "AMSTERDAM", "lat": 52.37, "lon": 4.9}, {"name": "ÜMİT BURNU", "lat": -34.36, "lon": 18.47},
+                         {"name": "BATAVYA", "lat": -6.2, "lon": 106.8}], "arrows": [[0, 1], [1, 2]]}},
+  {"sentences": [3], "template": "image", "label": "2 YIL",
+   "params": {"query": "Dutch East India Company ship painting 17th century", "caption": "VOC gemileri, 17. yüzyıl"}},
+  {"sentences": [4], "template": "crowd", "label": "1602", "ground": "soil",
+   "params": {"count": 8, "role": "merchant17", "name": "VOC"}},
+  {"sentences": [5], "template": "list", "params": {"items": ["ordu", "kaleler", "donanma"], "icons": ["lightning", "castle", "ship"]}},
+  {"sentences": [6], "template": "number", "params": {"value": "6,4 milyon", "unit": "florin", "icon": "coin_stack"}},
+  {"sentences": [7], "template": "two_figures",
+   "params": {"left": {"role": "merchant17", "name": "TÜCCAR"}, "right": {"role": "shopkeeper", "name": "ESNAF"}, "relation": "trade", "item": "share"}},
+  {"sentences": [8], "template": "figure", "label": "YÖNETİM HAKKI YOK",
+   "params": {"figure": {"role": "investor", "name": "HİSSEDAR"}, "pose": "arms_open", "sign": "Defterleri göremez, karara karışamaz"}},
+  {"sentences": [9], "template": "crowd", "label": "17 BEYLER",
+   "params": {"count": 17, "role": "boss"}}
+ ]
+}

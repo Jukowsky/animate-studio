@@ -1,46 +1,49 @@
-# yazivideo
+# animate-studio
 
-Bir yazıdan, seslendirmesi görüntüyle senkron açıklayıcı video üretir. Girdi yalnızca yazının düz metni.
+Turns a Turkish article into a narrated explainer video whose picture is in sync with the voice. The only
+input is the plain text of the article.
 
-Videoda: düz illüstrasyon tarzı figürler (isim etiketli), haritalar, gerçek fotoğraf ve tablolar (serbest
-lisanslı arşivlerden otomatik, yavaş yakınlaşmayla), sayı ve zaman çizgisi vurguları, kırmızı etiket bantları
-ve kelime kelime altyazı. Dikey (Shorts, Reels), yatay (YouTube) ve kare format.
+The video has flat illustrated figures with name tags, maps, real photos and paintings (found automatically in
+freely licensed archives, shown with a slow zoom), number and timeline highlights, red label bands and
+word-by-word subtitles. Formats: vertical (Shorts, Reels), horizontal (YouTube) and square.
 
-## Kurulum
+The code, configuration and docs are in English; the videos (narration, subtitles, on-screen text) are Turkish.
 
-```
-pip install -e ".[hepsi]"
-```
-Linux'ta önce: `sudo apt install libpango1.0-dev libcairo2-dev pkg-config`. LaTeX gerekmez.
-Hepsi ücretsiz; Claude ile planlama isteğe bağlıdır ve kendi API anahtarınla çalışır.
-
-## Kullanım
+## Install
 
 ```
-yazivideo olustur yazim.txt
+pip install -e ".[all]"
 ```
-Sonuç `cikti/` klasöründe. Yazıyı bir haber sitesinden kopyaladıysan fotoğraf altı yazıları ve
-"takip edin" gibi tanıtım satırları otomatik atlanır. Kısa ve noktalamasız satırlar bölüm başlığı sayılır.
+On Linux first: `sudo apt install libpango1.0-dev libcairo2-dev pkg-config`. LaTeX is not needed.
+Everything is free; planning with Claude is optional and uses your own API key.
 
-Sahne planı iki yoldan biriyle çıkar:
-- `ANTHROPIC_API_KEY` tanımlıysa Claude yazıyı okuyup her cümle grubu için en uygun görseli seçer.
-- Değilse kural tabanlı planlayıcı yer, tarih, para, kişi ve nesne sözcüklerine bakarak seçer.
+## Use
 
-Plan `calisma/<ad>/plan.json` dosyasına yazılır. Beğenmediğin bir sahneyi orada değiştirip
-`yazivideo render <ad>` ile yeniden üretebilirsin. Kullanılabilecek sahneler: `yazivideo katalog`.
+```
+animate-studio create my_article.txt
+```
+The result is in `output/`. If the article was copied from a news site, photo captions and promo lines such as
+"takip edin" are skipped automatically. Short lines without final punctuation are section headings.
 
-## Seslendirme
+The scene plan comes from one of two planners:
+- If `ANTHROPIC_API_KEY` is set, Claude reads the article and picks the best visual for every group of sentences.
+- Otherwise the rule-based planner looks at place, date, money, person and object words.
 
-`config.yaml` içinde `tts.motor`:
-- `piper`: varsayılan, çevrimdışı, açık kaynak. Türkçe ses modeli ilk çalıştırmada iner.
-- `edge`: daha doğal, internet ister (`pip install edge-tts`), Microsoft'un resmi bir API'si değildir.
-- `espeak`: robotik, yalnızca deneme için.
+The plan is written to `work/<name>/plan.json`. Change any scene you do not like there and produce the video
+again with `animate-studio render <name>`. Available scenes: `animate-studio catalog`.
 
-Kelime zamanları varsayılan olarak hece sayısından tahmin edilir; `tts.hizalama: whisper` ile
-(faster-whisper) gerçek zamanlar sesten çıkarılır.
+## Narration
 
-## Haklar
+`tts.engine` in `config.yaml`:
+- `piper`: default, offline, open source. The Turkish voice model is downloaded on the first run.
+- `edge`: more natural, needs internet (`pip install edge-tts`); not an official Microsoft API.
+- `espeak`: robotic, for testing only.
 
-Görseller yalnızca kamu malı ya da serbest lisanslı (CC0, CC BY, CC BY-SA) dosyalardan seçilir; atıflar
-videonun kapanış kartına ve `calisma/<ad>/kaynaklar.txt` dosyasına yazılır. Başkasına ait bir yazıyı
-seslendirip yayınlamadan önce yazardan ya da yayın kuruluşundan izin al.
+Word times are estimated from syllable counts by default; with `tts.alignment: whisper` (faster-whisper)
+real times are taken from the audio.
+
+## Rights
+
+Images are only taken from public domain or freely licensed (CC0, CC BY, CC BY-SA) files; credits go on the
+closing card of the video and into `work/<name>/sources.txt`. Get permission from the author or publisher
+before voicing and publishing someone else's article.

@@ -1,7 +1,8 @@
-calisma/
-cikti/
-onbellek/
+work/
+output/
+cache/
 media/
+.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
