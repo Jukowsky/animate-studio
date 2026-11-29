@@ -10,6 +10,7 @@ For every beat:
 Subtitles update themselves on every frame from the word times, so picture and sound cannot drift.
 """
 import bisect
+import os
 import shutil
 import traceback
 
@@ -19,7 +20,7 @@ from manim import DOWN, Circle, FadeIn, FadeOut, Rectangle, RoundedRectangle, Sc
 from animate_studio import ui_strings as UI
 from animate_studio.scene import templates as TP
 from animate_studio.scene import theme as T
-from animate_studio.scene.sfx import music_path, sfx_path
+from animate_studio.scene.sfx import music_bed, sfx_path
 
 
 class ArticleVideo(Scene):
@@ -108,9 +109,8 @@ class ArticleVideo(Scene):
         subtitle.add_updater(self._update_subtitle)
         self.add_foreground_mobject(subtitle)
 
-        total = sum(self.beat_timing[str(b["id"])]["duration"] for b in self.plan["beats"]) + 5
-        if self.look.get("music", True):
-            self.add_sound(music_path(total), gain=-22)
+        if self.look.get("music_file"):
+            self._add_music(d.get("work"))
 
         prev = None
         for beat in self.plan["beats"]:
@@ -161,6 +161,18 @@ class ArticleVideo(Scene):
             self.timed_play(FadeOut(prev), rt=0.4)
         self.timed_play(FadeIn(card, lag_ratio=0.1), rt=0.8)
         self.timed_wait(self.time_left())
+
+    def _add_music(self, work):
+        """Licensed music bed from the config, ducked under every stretch of narration."""
+        t, speech = 0.0, []
+        for b in self.plan["beats"]:
+            bt = self.beat_timing[str(b["id"])]
+            if bt.get("speech"):
+                speech.append((t, t + bt["speech"]))
+            t += bt["duration"]
+        total = t + 5.0 + 0.7          # closing card plus transitions
+        out = os.path.join(work or ".", "music_bed.wav")
+        self.add_sound(music_bed(self.look["music_file"], speech, total, out), gain=0)
 
     def _set_ground(self, name, animate=False):
         self._ground = name

@@ -2,10 +2,10 @@ manim>=0.19
 pyyaml
 pillow
 numpy
-piper-tts
+requests
+google-auth
 pytest
 # optional:
 # anthropic        -> smarter scene plans with Claude (needs ANTHROPIC_API_KEY)
-# edge-tts         -> online, more natural Turkish voice
 # faster-whisper   -> real word times
 # rembg            -> background removal in photos

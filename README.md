@@ -34,13 +34,21 @@ again with `animate-studio render <name>`. Available scenes: `animate-studio cat
 
 ## Narration
 
-`tts.engine` in `config.yaml`:
-- `piper`: default, offline, open source. The Turkish voice model is downloaded on the first run.
-- `edge`: more natural, needs internet (`pip install edge-tts`); not an official Microsoft API.
-- `espeak`: robotic, for testing only.
+The voice is Google Cloud Text-to-Speech, Chirp 3 HD (`tr-TR-Chirp3-HD-Charon` by default, or `Kore`;
+`--voice` or `tts.voice`). It needs a service account: set `GOOGLE_APPLICATION_CREDENTIALS` to the path of
+its JSON key file (Cloud Text-to-Speech does not accept API keys). If Chirp cannot be used, the run stops;
+there is no fallback robot voice. `espeak` exists only for tests and offline development.
 
-Word times are estimated from syllable counts by default; with `tts.alignment: whisper` (faster-whisper)
-real times are taken from the audio.
+Before synthesis the text goes through Turkish reading rules (ported from newsTTS_Sol): apostrophes,
+initialisms, numbers with suffixes, ordinals, decimals, times, ranges, fractions, money, percent, roman
+numerals, abbreviations, links. Only the spoken text changes; subtitles keep the article's own words.
+Initialisms the table does not know are listed in `work/<name>/unknown_initialisms.txt`.
+
+Each beat is synthesised in one request and cached in `cache/tts/`, so unchanged text is never paid for
+twice. Chirp returns no word timestamps; word times come from the pauses in the voice (sentence
+boundaries) and the syllables of what is actually said. With `tts.alignment: whisper` (faster-whisper)
+they are refined from the audio. Every beat is levelled to the same loudness; music plays only when
+`look.music_file` points to a licensed file, ducked under the voice.
 
 ## Rights
 

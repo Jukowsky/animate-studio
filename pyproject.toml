@@ -7,15 +7,14 @@ name = "animate-studio"
 version = "0.1.0"
 description = "Turns an article into an illustrated, subtitled video whose narration is in sync with the picture"
 requires-python = ">=3.10"
-dependencies = ["manim>=0.19", "pyyaml", "pillow", "numpy", "piper-tts"]
+dependencies = ["manim>=0.19", "pyyaml", "pillow", "numpy", "requests", "google-auth"]
 
 [project.optional-dependencies]
 llm = ["anthropic"]
-edge = ["edge-tts"]
 whisper = ["faster-whisper"]
 cutout = ["rembg"]
 dev = ["pytest"]
-all = ["anthropic", "edge-tts", "faster-whisper", "rembg", "pytest"]
+all = ["anthropic", "faster-whisper", "rembg", "pytest"]
 
 [project.scripts]
 animate-studio = "animate_studio.cli:main"

@@ -16,7 +16,9 @@ FORMATS = {
     "square": {"pixels": (1080, 1080), "frame": (8.0, 8.0)},
 }
 # quality: (pixel scale, frames per second)
-QUALITY = {"low": (0.5, 15), "medium": (0.6667, 30), "high": (1.0, 30)}
+# "youtube" is the server preset: 1280x720 at 25 fps keeps an 8 minute column under 30 minutes
+# of rendering on one core (measured 2026-11-30)
+QUALITY = {"low": (0.5, 15), "medium": (0.6667, 30), "youtube": (0.6667, 25), "high": (1.0, 30)}
 
 
 def load(path=None):

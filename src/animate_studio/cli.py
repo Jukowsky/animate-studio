@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import shutil
+import sys
 
 from animate_studio import settings as S
 from animate_studio import ui_strings as UI
@@ -60,22 +61,25 @@ def _produce(name, doc, plan, cfg, fmt, quality):
     from animate_studio.images.process import prepare_images
     from animate_studio.scene import theme
     from animate_studio.scene.video import render
+    from animate_studio.tts.engines import CREDIT_NAMES
     from animate_studio.tts.narrate import narrate
     root = S.ensure_dir(S.WORK, name)
     if cfg.get("look", {}).get("font"):
         theme.FONT = cfg["look"]["font"]
-    print(f"Narration: {cfg['tts']['engine']}")
+    engine = cfg["tts"]["engine"]
+    print(f"Narration: {engine}" + (f", {cfg['tts'].get('voice')}" if engine == "chirp3" else ""))
     timing = narrate(doc, plan, cfg["tts"], root, cfg.get("subtitles"))
     print("Preparing images")
     images, sources = prepare_images(plan, root, cfg.get("images", {}))
     article_source = cfg.get("article", {}).get("source")
     sources = ([UI.TEXT_CREDIT.format(article_source)] if article_source else []) + sources
     sources.append(UI.MAP_CREDIT)
-    sources.append(UI.VOICE_CREDIT.format(cfg["tts"]["engine"]))
+    sources.append(UI.VOICE_CREDIT.format(CREDIT_NAMES.get(engine, engine)))
     with open(os.path.join(root, "sources.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(sources) + "\n")
     print(f"Render: {fmt}, {quality}")
-    data = {"plan": plan, "timing": timing, "images": images, "sources": sources, "look": cfg.get("look", {})}
+    data = {"plan": plan, "timing": timing, "images": images, "sources": sources, "look": cfg.get("look", {}),
+            "work": root}
     out = os.path.join(S.ensure_dir(S.OUTPUT), f"{name}_{fmt}_{quality}.mp4")
     render(data, fmt, quality, root, out)
     print(f"Done: {os.path.relpath(out)}")
@@ -83,6 +87,16 @@ def _produce(name, doc, plan, cfg, fmt, quality):
 
 
 def main(argv=None):
+    from animate_studio.tts.chirp import ChirpError
+    try:
+        return _main(argv)
+    except ChirpError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+
+def _main(argv=None):
+    from animate_studio.tts.engines import ENGINES
     ap = argparse.ArgumentParser(prog="animate-studio", description="Narrated explainer video from an article")
     sub = ap.add_subparsers(dest="command", required=True)
     for name in ("create", "plan"):
@@ -95,7 +109,8 @@ def main(argv=None):
     for c in (sub.choices["create"], r):
         c.add_argument("--format", default=None, choices=list(S.FORMATS))
         c.add_argument("--quality", default=None, choices=list(S.QUALITY))
-        c.add_argument("--tts", choices=["piper", "edge", "espeak"])
+        c.add_argument("--tts", choices=list(ENGINES))
+        c.add_argument("--voice", help="Chirp 3 voice name, e.g. tr-TR-Chirp3-HD-Kore")
         c.add_argument("--plan", help="use an existing plan.json")
     sub.add_parser("catalog")
     a = ap.parse_args(argv)
@@ -107,6 +122,8 @@ def main(argv=None):
     cfg = S.load()
     if getattr(a, "tts", None):
         cfg["tts"]["engine"] = a.tts
+    if getattr(a, "voice", None):
+        cfg["tts"]["voice"] = a.voice
     fmt = getattr(a, "format", None) or cfg["video"]["format"]
     quality = getattr(a, "quality", None) or cfg["video"]["quality"]
 
@@ -132,4 +149,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

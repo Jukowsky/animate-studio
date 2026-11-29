@@ -1,17 +1,17 @@
 video:
   format: vertical       # vertical (9:16, Shorts/Reels) | horizontal (16:9, YouTube) | square
-  quality: high          # low (fast preview) | medium | high
+  quality: high          # low (fast preview) | medium | youtube (720p25, the server preset) | high
 
 planner:
   kind: auto             # auto: Claude if ANTHROPIC_API_KEY is set, rule-based otherwise | llm | rules
   model: claude-sonnet-5-5
 
 tts:
-  engine: piper          # piper (offline, open source) | edge (online, more natural) | espeak (fallback)
+  engine: chirp3         # chirp3 (Google Cloud Chirp 3 HD, needs GOOGLE_APPLICATION_CREDENTIALS) | espeak (tests only)
+  voice: tr-TR-Chirp3-HD-Charon   # or tr-TR-Chirp3-HD-Kore
   rate: 1.0
-  piper_voice: tr_TR-fahrettin-medium    # others: tr_TR-fettah-medium, tr_TR-dfki-medium
-  edge_voice: tr-TR-AhmetNeural          # or tr-TR-EmelNeural
-  alignment: syllable    # syllable (fast estimate) | whisper (real word times with faster-whisper)
+  loudness_db: -18       # speech level of every beat, dBFS RMS
+  alignment: syllable    # syllable (estimate from the spoken form) | whisper (faster-whisper word times)
   whisper_model: small
 
 subtitles:
@@ -23,7 +23,7 @@ images:
   warm_tone: true
 
 look:
-  music: true
+  music_file: ""         # licensed music file to play under the narration (ducked); empty: no music
   sfx: true
   subtitle_highlight: true   # the word being spoken is yellow
   font: ""               # empty: system default, e.g. "Montserrat"

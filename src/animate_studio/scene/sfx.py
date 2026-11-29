@@ -1,4 +1,10 @@
-"""Sound effects and background music, generated entirely in code: no copyright, no cost."""
+"""
+Sound effects generated in code (no copyright, no cost) and the optional music bed.
+
+Effects peak at -6 dBFS before their per-use gain, so they sit under the narration, which is
+normalised to -18 dBFS speech RMS. There is no generated music: music only plays when the config points
+to a licensed file, and it is ducked while someone speaks.
+"""
 import os
 import wave
 
@@ -7,10 +13,12 @@ import numpy as np
 from animate_studio.settings import CACHE, ensure_dir
 
 SR = 44100
+PEAK = 0.5            # -6 dBFS
+VERSION = "v2"        # bump when the generated sounds or their level change (cache file names)
 
 
-def _write(path, x):
-    x = x / (np.max(np.abs(x)) + 1e-9) * 0.9
+def _write(path, x, peak=PEAK):
+    x = x / (np.max(np.abs(x)) + 1e-9) * peak
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -62,27 +70,26 @@ SFX = {"coins": _coins, "stamp": _stamp, "whoosh": _whoosh, "pop": _pop, "tick":
 
 def sfx_path(name):
     target = ensure_dir(CACHE, "sfx")
-    path = os.path.join(target, name + ".wav")
+    path = os.path.join(target, f"{name}_{VERSION}.wav")
     if not os.path.exists(path):
         _write(path, SFX[name]())
     return path
 
 
-def music_path(duration):
-    target = ensure_dir(CACHE, "sfx")
-    path = os.path.join(target, f"music_{int(duration)}.wav")
-    if os.path.exists(path):
-        return path
-    t = _t(int(duration) + 1)
-    x = np.zeros_like(t)
-    chords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 196.0, 261.63), (196.0, 246.94, 293.66)]
-    for i in range(int(np.ceil(len(t) / SR / 4))):
-        start, end = i * 4.0, min(len(t) / SR, i * 4.0 + 5.0)
-        m = (t >= start) & (t < end)
-        tt = t[m] - start
-        env = np.minimum(1, tt / 1.5) * np.minimum(1, (end - start - tt) / 1.5)
-        for f in chords[i % 4]:
-            x[m] += (np.sin(2 * np.pi * (f - 0.6) * tt) + np.sin(2 * np.pi * (f + 0.6) * tt)) * env * 0.15
-    x *= np.minimum(1, t / 2) * np.minimum(1, (t[-1] - t) / 2.5)
-    _write(path, x)
-    return path
+def music_bed(music_file, speech, total, out, bed_db=-24.0, duck_db=-12.0, ramp=0.5):
+    """Background music under the narration: `music_file` looped to `total` seconds, levelled to bed_db
+    (RMS) and lowered by duck_db while someone speaks. speech: [(start, end)] seconds. Writes `out`."""
+    from animate_studio.tts import audio as A
+    x = A.read(music_file, SR)
+    n = int(total * SR)
+    x = np.tile(x, int(np.ceil(n / max(1, len(x)))))[:n]
+    rms = float(np.sqrt(np.mean(np.square(x)))) or 1.0
+    gain = np.full(n, A.db(bed_db) / rms, dtype=np.float32)
+    for start, end in speech:
+        gain[int(start * SR):int(end * SR)] *= A.db(duck_db)
+    k = max(1, int(ramp * SR))
+    gain = np.convolve(np.pad(gain, k, mode="edge"), np.ones(k) / k, mode="same")[k:-k]
+    t = np.arange(n) / SR
+    fade = np.minimum(1, t / 1.0) * np.minimum(1, (total - t) / 2.5)
+    A.write(out, A.soft_limit(x * gain * fade, -6.0), SR)
+    return out

@@ -1,3 +1,5 @@
+import sys
+
 from animate_studio.cli import main
 
-main()
+sys.exit(main())

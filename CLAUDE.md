@@ -6,8 +6,8 @@ How Claude Code works in this project.
 
 `animate-studio` takes only an article (plain Turkish text) as input and produces a narrated explainer video:
 flat illustrated figures, real photos and paintings, maps, word-by-word subtitles.
-Narration is produced sentence by sentence and every visual beat lasts exactly as long as the audio of its
-sentences, so picture and sound never drift.
+Narration is produced beat by beat (Chirp 3 HD, after Turkish reading rules) and every visual beat lasts
+exactly as long as its audio, so picture and sound never drift.
 
 The codebase is English. The videos are Turkish: narration, subtitles and on-screen text. Turkish strings that
 the code itself puts on screen live in `ui_strings.py`.
@@ -19,8 +19,8 @@ article.txt
   -> article.py         clean (photo captions, promo lines), split title/sections/sentences  -> work/<name>/article.json
   -> plan/              beat plan: Claude (llm.py) or rule-based (rules.py),
                         validated and repaired by schema.py                                   -> work/<name>/plan.json
-  -> tts/narrate.py     audio per sentence, silence trimming, word times,
-                        joined audio per beat                                                  -> work/<name>/timing.json
+  -> tts/narrate.py     spoken form per sentence, one Chirp request per beat (cached),
+                        levelling, word times from pauses and spoken syllables                -> work/<name>/timing.json
   -> images/            freely licensed images from Wikimedia Commons, processing, credits    -> work/<name>/images/
   -> scene/video.py     Manim scene: draws the beats with templates, drives the subtitles     -> output/<name>_<format>_<quality>.mp4
 ```
@@ -50,10 +50,13 @@ src/animate_studio/
   plan/schema.py        plan format, validation and repair
   plan/rules.py         offline planner (keyword tables keyed by Turkish words: place, date, money, role, object)
   plan/llm.py           Claude planner (ANTHROPIC_API_KEY)
-  tts/engines.py        piper | edge | espeak
-  tts/alignment.py      word times (syllable estimate or faster-whisper), subtitle chunks
-  tts/audio.py          reading, writing, trimming audio
-  tts/narrate.py        sentence and beat audio, timing.json
+  tts/engines.py        chirp3 (production) | espeak (tests only); no fallback between them
+  tts/chirp.py          Google Cloud Chirp 3 HD client (service account, retries, request splitting)
+  tts/turkish/          Turkish reading rules ported from newsTTS_Sol (normalize.py, readings.py)
+  tts/spoken.py         spoken form of a sentence and the written to spoken token mapping
+  tts/alignment.py      word times from pauses and spoken syllables (or faster-whisper), subtitle chunks
+  tts/audio.py          reading, writing, trimming, loudness levelling
+  tts/narrate.py        one request per beat, cache/tts/, timing.json, unknown_initialisms.txt
   images/sources.py     Wikimedia Commons search, license filter, cache
   images/process.py     cropping, circle mask, warm tone, cutout with rembg
   scene/theme.py        colours, text, Layout (vertical/horizontal/square positions)
@@ -61,7 +64,7 @@ src/animate_studio/
   scene/icons.py        object icons (ICONS table)
   scene/maps.py         Natural Earth map, clipping to the circle
   scene/templates.py    scene templates (TEMPLATES); their docstrings are the LLM catalog
-  scene/sfx.py          sound effects and background music generated in code
+  scene/sfx.py          sound effects generated in code, ducked music bed from a licensed file
   scene/video.py        ArticleVideo scene and render()
 examples/               sample article and sample plan
 work/, output/, cache/  generated files (not in git)

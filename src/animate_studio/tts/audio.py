@@ -1,4 +1,4 @@
-"""Reading, writing and trimming audio. Every format is read with PyAV (installed with Manim)."""
+"""Reading, writing, trimming and levelling audio. Every format is read with PyAV (installed with Manim)."""
 import wave
 
 import av
@@ -43,3 +43,37 @@ def trim(x, sr=SR, threshold=0.02, margin=0.04):
 
 def silence(duration, sr=SR):
     return np.zeros(int(duration * sr), dtype=np.float32)
+
+
+def db(value):
+    return 10 ** (value / 20)
+
+
+def speech_rms(x, sr=SR):
+    """RMS over the frames that carry speech (pauses would drag a plain RMS down)."""
+    n = max(1, int(sr * 0.02))
+    count = len(x) // n
+    if count == 0:
+        return float(np.sqrt(np.mean(np.square(x)))) if len(x) else 0.0
+    frames = np.sqrt(np.mean(np.square(x[:count * n].reshape(count, n)), axis=1))
+    active = frames[frames > 0.1 * np.percentile(frames, 95)]
+    return float(np.sqrt(np.mean(np.square(active)))) if active.size else 0.0
+
+
+def soft_limit(x, ceiling_db=-1.0):
+    """Rounds off peaks above 70% of the ceiling so nothing ever exceeds it."""
+    c = db(ceiling_db)
+    t = 0.7 * c
+    a = np.abs(x)
+    over = a > t
+    y = x.copy()
+    y[over] = np.sign(x[over]) * (t + (c - t) * np.tanh((a[over] - t) / (c - t)))
+    return y
+
+
+def normalize(x, target_db=-18.0, sr=SR):
+    """Brings speech to the same level in every beat: speech RMS at target_db dBFS, peaks limited."""
+    rms = speech_rms(x, sr)
+    if rms <= 0:
+        return x
+    return soft_limit(x * (db(target_db) / rms))
