@@ -1,0 +1,8 @@
+calisma/
+cikti/
+onbellek/
+media/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/

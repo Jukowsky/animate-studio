@@ -1,0 +1,32 @@
+video:
+  format: dikey          # dikey (9:16, Shorts/Reels) | yatay (16:9, YouTube) | kare
+  kalite: yuksek         # dusuk (hızlı önizleme) | orta | yuksek
+
+planlayici:
+  tur: otomatik          # otomatik: ANTHROPIC_API_KEY varsa Claude, yoksa kural tabanlı | llm | kural
+  model: claude-sonnet-5-5
+
+tts:
+  motor: piper           # piper (çevrimdışı, açık kaynak) | edge (çevrimiçi, daha doğal) | espeak (yedek)
+  hiz: 1.0
+  piper_ses: tr_TR-fahrettin-medium      # diğerleri: tr_TR-fettah-medium, tr_TR-dfki-medium
+  edge_ses: tr-TR-AhmetNeural            # ya da tr-TR-EmelNeural
+  hizalama: hece         # hece (hızlı tahmin) | whisper (faster-whisper ile gerçek kelime zamanları)
+  whisper_model: small
+
+altyazi:
+  max_kelime: 3
+  max_karakter: 20
+
+gorsel:
+  indir: true            # Wikimedia Commons'tan serbest lisanslı görsel ara
+  sicak_ton: true
+
+gorunum:
+  muzik: true
+  efektler: true
+  altyazi_vurgu: true    # o an okunan kelime sarı
+  yazi_tipi: ""          # boşsa sistem varsayılanı, örn "Montserrat"
+
+metin:
+  kaynak: ""             # kapanış kartında gösterilecek metin kaynağı, örn "Emre Alım, soL Haber"

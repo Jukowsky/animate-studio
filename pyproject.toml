@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yazivideo"
+version = "0.1.0"
+description = "Bir yazıyı, seslendirmesi görüntüyle senkron, illüstrasyonlu ve altyazılı bir videoya dönüştürür"
+requires-python = ">=3.10"
+dependencies = ["manim>=0.19", "pyyaml", "pillow", "numpy", "piper-tts"]
+
+[project.optional-dependencies]
+llm = ["anthropic"]
+edge = ["edge-tts"]
+whisper = ["faster-whisper"]
+kesit = ["rembg"]
+dev = ["pytest"]
+hepsi = ["anthropic", "edge-tts", "faster-whisper", "rembg", "pytest"]
+
+[project.scripts]
+yazivideo = "yazivideo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

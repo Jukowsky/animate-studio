@@ -1,0 +1,11 @@
+manim>=0.19
+pyyaml
+pillow
+numpy
+piper-tts
+pytest
+# istege bagli:
+# anthropic        -> Claude ile akilli sahne plani (ANTHROPIC_API_KEY gerekir)
+# edge-tts         -> cevrimici, daha dogal Turkce ses
+# faster-whisper   -> gercek kelime zamanlari
+# rembg            -> fotograflarda arka plan silme
