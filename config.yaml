@@ -19,8 +19,10 @@ subtitles:
   max_chars: 20
 
 images:
-  download: true         # search Wikimedia Commons for freely licensed images
+  download: true         # find freely licensed images (Wikipedia, Wikimedia Commons, Openverse)
+  chooser: auto          # auto: Claude picks among candidates if ANTHROPIC_API_KEY is set, else heuristic | heuristic
   warm_tone: true
+  user_agent: ""         # optional User-Agent for the image APIs, e.g. with a contact address
 
 look:
   music_file: ""         # licensed music file to play under the narration (ducked); empty: no music

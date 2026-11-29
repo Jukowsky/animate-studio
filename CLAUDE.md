@@ -21,7 +21,8 @@ article.txt
                         validated and repaired by schema.py                                   -> work/<name>/plan.json
   -> tts/narrate.py     spoken form per sentence, one Chirp request per beat (cached),
                         levelling, word times from pauses and spoken syllables                -> work/<name>/timing.json
-  -> images/            freely licensed images from Wikimedia Commons, processing, credits    -> work/<name>/images/
+  -> images/            real images found automatically (Wikipedia, Commons, Openverse), picked,
+                        processed and credited; beats with no fitting image are re-planned     -> work/<name>/images/
   -> scene/video.py     Manim scene: draws the beats with templates, drives the subtitles     -> output/<name>_<format>_<quality>.mp4
 ```
 
@@ -57,8 +58,10 @@ src/animate_studio/
   tts/alignment.py      word times from pauses and spoken syllables (or faster-whisper), subtitle chunks
   tts/audio.py          reading, writing, trimming, loudness levelling
   tts/narrate.py        one request per beat, cache/tts/, timing.json, unknown_initialisms.txt
-  images/sources.py     Wikimedia Commons search, license filter, cache
-  images/process.py     cropping, circle mask, warm tone, cutout with rembg
+  images/sources.py     candidate chain: Wikipedia/Wikidata entity image, Commons search, Openverse; pacing, cache
+  images/licenses.py    license filter (public domain, CC0, CC BY, CC BY-SA only; unknown means no)
+  images/choose.py      Claude picks among thumbnails, or a heuristic score; "none fits" is an answer
+  images/process.py     find, pick, download, crop, circle mask, warm tone; re-plans beats without an image
   scene/theme.py        colours, text, Layout (vertical/horizontal/square positions)
   scene/figures.py      figure generator (roles, hair, hats, glasses, arms and poses)
   scene/icons.py        object icons (ICONS table)
@@ -84,9 +87,10 @@ work/, output/, cache/  generated files (not in git)
    `s.L.ground_y`, `s.L.subtitle_y`, `s.L.label_y`, `s.L.W`, `s.L.H`, `s.L.figure_scale`, `s.L.text_scale`.
    Every template must work in vertical, horizontal and square format.
 5. **Colours and text come from `theme.py`.** Use `make_text()`, never call `Text` directly.
-6. **Images are freely licensed only.** `images/sources.py` rejects everything except public domain, CC0, CC BY
-   and CC BY-SA; NC and ND are never accepted. Credits go into the `sources` list and onto the closing card.
-   Never loosen this filter.
+6. **Images are freely licensed only.** `images/licenses.py` rejects everything except public domain, CC0, CC BY
+   and CC BY-SA; NC, ND and unrecognised licenses are never accepted. Every credit goes into the `sources` list
+   and onto the closing card. Never loosen this filter, and never add a placeholder image: a beat without a
+   fitting image is re-planned with an illustrated template.
 7. **Article text never goes into code.** Tests and examples use short, original texts.
 8. **No em dash or en dash** (U+2014, U+2013): not on screen, not in docs, not in comments. Where code must match
    them, write `\N{EN DASH}` / `\N{EM DASH}` escapes.

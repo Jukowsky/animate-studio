@@ -10,7 +10,7 @@
               "points": [{"name": "AMSTERDAM", "lat": 52.37, "lon": 4.9}, {"name": "ÜMİT BURNU", "lat": -34.36, "lon": 18.47},
                          {"name": "BATAVYA", "lat": -6.2, "lon": 106.8}], "arrows": [[0, 1], [1, 2]]}},
   {"sentences": [3], "template": "image", "label": "2 YIL",
-   "params": {"query": "Dutch East India Company ship painting 17th century", "caption": "VOC gemileri, 17. yüzyıl"}},
+   "params": {"queries": ["Dutch East India Company ships painting", "Dutch East Indiaman 17th century painting"], "entity": "Dutch East India Company", "caption": "VOC gemileri, 17. yüzyıl"}},
   {"sentences": [4], "template": "crowd", "label": "1602", "ground": "soil",
    "params": {"count": 8, "role": "merchant17", "name": "VOC"}},
   {"sentences": [5], "template": "list", "params": {"items": ["ordu", "kaleler", "donanma"], "icons": ["lightning", "castle", "ship"]}},

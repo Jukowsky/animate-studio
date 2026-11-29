@@ -34,6 +34,11 @@ def test_chunks_split_on_punctuation_and_length():
     assert all(len(p) <= 3 for p in parts)
 
 
+def test_ordinal_does_not_close_a_chunk():
+    parts = chunks(estimate("16. yüzyılın sonunda".split(), 2.0), 3, 20)
+    assert [w["w"] for w in parts[0]][:2] == ["16.", "yüzyılın"]
+
+
 def test_find_pauses_ignores_edges_and_short_gaps():
     x = speechlike((False, 0.3), (True, 1.0), (False, 0.05), (True, 0.5), (False, 0.4), (True, 1.0), (False, 0.3))
     pauses = find_pauses(x, SR)

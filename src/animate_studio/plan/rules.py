@@ -33,6 +33,50 @@ ROLE = {"işçi": "worker", "tüccar": "merchant17", "esnaf": "shopkeeper", "pat
         "yönetici": "boss", "komisyoncu": "investor", "asker": "soldier", "köylü": "peasant",
         "tarihçi": "intellectual", "yazar": "intellectual", "öğrenci": "student", "kadın": "woman",
         "spekülatör": "investor", "memur": "clerk", "bakan": "politician", "sekreter": "politician"}
+# Well-known people, places and institutions that get a real image: Turkish keyword -> (English Wikipedia
+# title, English search queries, Turkish caption). Keys are matched at the start of a word.
+_E = {
+    "atatürk": ("Mustafa Kemal Atatürk", ["Mustafa Kemal Ataturk portrait"], "Mustafa Kemal Atatürk"),
+    "nazım hikmet": ("Nâzım Hikmet", ["Nazim Hikmet poet"], "Nâzım Hikmet"),
+    "karl marx": ("Karl Marx", ["Karl Marx portrait photograph"], "Karl Marx"),
+    "engels": ("Friedrich Engels", ["Friedrich Engels portrait"], "Friedrich Engels"),
+    "lenin": ("Vladimir Lenin", ["Vladimir Lenin portrait photograph"], "Lenin"),
+    "gramsci": ("Antonio Gramsci", ["Antonio Gramsci portrait"], "Antonio Gramsci"),
+    "rosa luxemburg": ("Rosa Luxemburg", ["Rosa Luxemburg portrait"], "Rosa Luxemburg"),
+    "che guevara": ("Che Guevara", ["Che Guevara photograph"], "Che Guevara"),
+    "fidel castro": ("Fidel Castro", ["Fidel Castro photograph"], "Fidel Castro"),
+    "mao zedong": ("Mao Zedong", ["Mao Zedong portrait"], "Mao Zedong"),
+    "deniz gezmiş": ("Deniz Gezmiş", ["Deniz Gezmis"], "Deniz Gezmiş"),
+    "erdoğan": ("Recep Tayyip Erdoğan", ["Recep Tayyip Erdogan"], "Recep Tayyip Erdoğan"),
+    "putin": ("Vladimir Putin", ["Vladimir Putin"], "Vladimir Putin"),
+    "trump": ("Donald Trump", ["Donald Trump"], "Donald Trump"),
+    "tbmm": ("Grand National Assembly of Turkey", ["Grand National Assembly of Turkey building Ankara"], "TBMM"),
+    "büyük millet meclisi": ("Grand National Assembly of Turkey",
+                             ["Grand National Assembly of Turkey building Ankara"], "TBMM"),
+    "ayasofya": ("Hagia Sophia", ["Hagia Sophia Istanbul"], "Ayasofya"),
+    "galata kulesi": ("Galata Tower", ["Galata Tower Istanbul"], "Galata Kulesi"),
+    "taksim": ("Taksim Square", ["Taksim Square Istanbul"], "Taksim Meydanı"),
+    "dolmabahçe": ("Dolmabahçe Palace", ["Dolmabahce Palace Istanbul"], "Dolmabahçe Sarayı"),
+    "anıtkabir": ("Anıtkabir", ["Anitkabir Ankara"], "Anıtkabir"),
+    "kızıl meydan": ("Red Square", ["Red Square Moscow"], "Kızıl Meydan"),
+    "kremlin": ("Moscow Kremlin", ["Moscow Kremlin"], "Kremlin"),
+    "beyaz saray": ("White House", ["White House Washington"], "Beyaz Saray"),
+    "birleşmiş milletler": ("United Nations", ["United Nations headquarters New York"], "Birleşmiş Milletler"),
+    "nato": ("NATO", ["NATO headquarters Brussels"], "NATO"),
+    "avrupa birliği": ("European Union", ["European Parliament building"], "Avrupa Birliği"),
+    "dünya bankası": ("World Bank", ["World Bank headquarters Washington"], "Dünya Bankası"),
+    "ımf": ("International Monetary Fund", ["IMF headquarters Washington"], "IMF"),
+    "wall street": ("Wall Street", ["Wall Street New York Stock Exchange"], "Wall Street"),
+    "merkez bankası": ("Central Bank of the Republic of Turkey",
+                       ["Central Bank of the Republic of Turkey building"], "Merkez Bankası"),
+    "voc": ("Dutch East India Company", ["Dutch East India Company ship painting"], "VOC"),
+    "doğu hindistan şirketi": ("Dutch East India Company", ["Dutch East India Company ship painting"], "VOC"),
+    "ekim devrimi": ("October Revolution", ["October Revolution 1917 photograph"], "Ekim Devrimi"),
+    "paris komünü": ("Paris Commune", ["Paris Commune 1871 barricade"], "Paris Komünü"),
+    "sanayi devrimi": ("Industrial Revolution", ["Industrial Revolution factory 19th century"], "Sanayi Devrimi"),
+    "berlin duvarı": ("Berlin Wall", ["Berlin Wall"], "Berlin Duvarı"),
+}
+ENTITY = {k: {"entity": e, "queries": q, "caption": c} for k, (e, q, c) in _E.items()}
 NUMBER = re.compile(r"(%\s?\d+[.,]?\d*|\d+[.,]?\d*\s*(?:milyon|milyar|bin|trilyon)|yüzde\s?\d+)\s*(\w+)?", re.I)
 YEAR = re.compile(r"\b(1[0-9]{3}|20[0-9]{2})(?:['’]?\w*)?")
 
@@ -42,13 +86,18 @@ def _find(table, text):
     return [(k, v) for k, v in table.items() if re.search(r"(?<!\w)" + re.escape(k), low)]
 
 
-def choose(text):
-    """Returns (template, params) for the text of one beat."""
+def choose(text, allow_image=True):
+    """Returns (template, params) for the text of one beat. allow_image=False never picks a real image
+    (used for variety, and when no fitting image was found for a beat)."""
     low = tr_lower(text)
     m = NUMBER.search(text)
     if m:
         return "number", {"value": m.group(1).strip(), "unit": (m.group(2) or "").strip(),
                           "icon": "coin_stack" if re.search(r"florin|lira|dolar|para|sermaye", low) else "chart"}
+    entities = _find(ENTITY, text)
+    if allow_image and entities:
+        e = entities[0][1]
+        return "image", {"entity": e["entity"], "queries": list(e["queries"]), "caption": e["caption"]}
     countries = [v for _, v in _find(COUNTRY, text)]
     cities = _find(CITY, text)
     if countries or cities:
@@ -85,11 +134,13 @@ def build_plan(doc):
         group.append(s["id"])
     if group:
         beats.append({"sentences": group})
+    prev = None
     for b in beats:
         if not b["sentences"]:
             continue
         text = " ".join(sentences[i]["text"] for i in b["sentences"])
-        b["template"], b["params"] = choose(text)
+        b["template"], b["params"] = choose(text, allow_image=prev != "image")   # no two images in a row
+        prev = b["template"]
         section = sentences[b["sentences"][0]]["section"]
         if section != prev_section:
             if section:

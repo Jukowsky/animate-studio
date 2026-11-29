@@ -177,7 +177,8 @@ def chunks(words, max_words=3, max_chars=20):
             result.append(cur)
             cur = []
         cur.append(w)
-        if re.search(r"[,.;:!?…]$", w["w"]):
+        # punctuation closes a chunk, except the full stop of an ordinal ("16. yüzyıl")
+        if re.search(r"[,.;:!?…]$", w["w"]) and not re.fullmatch(r"\d+\.", w["w"]):
             result.append(cur)
             cur = []
     if cur:

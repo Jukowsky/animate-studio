@@ -6,6 +6,7 @@ It returns the objects it created as a Group; the scene removes them at the next
 The docstrings are given to the planner as the catalog; define the params there.
 """
 import inspect
+import math
 
 import numpy as np
 from manim import (DOWN, LEFT, PI, RIGHT, UP, ArcBetweenPoints, Create, DashedVMobject, Dot, FadeIn, GrowFromCenter,
@@ -258,23 +259,35 @@ def map_view(s, p):
 
 @template("image")
 def image(s, p):
-    """Real photo or painting (found automatically in public domain or freely licensed archives), with a slow zoom.
-    For historical places, works, documents and real people. params: query (English search phrase, e.g.
-    "Amsterdam harbour 17th century painting"), caption (short caption under the image), frame: circle|rectangle,
-    cutout: true removes the background around a person and places them in the circle"""
+    """Real photo or painting, found automatically in freely licensed archives (Wikipedia, Wikimedia Commons,
+    Openverse) and shown with a slow zoom. For real people, places, buildings, artworks, objects, documents and
+    events that the sentences name or clearly evoke.
+    params: queries (2-4 English search phrases, most specific first, e.g. ["Amsterdam harbour 17th century
+            painting", "Dutch East India Company ships"]),
+            entity (optional English Wikipedia title of the named person, place, organisation, event or work,
+            e.g. "Dutch East India Company"; its lead image is tried first),
+            caption (short caption under the image),
+            frame: circle|rectangle, cutout: true removes the background around a person
+    If no fitting freely licensed image exists, the beat is drawn with an illustrated template instead."""
     path = (p.get("_image") or {}).get("path")
     if not path:
         return title(s, {"text": p.get("caption", "")})
     im = ImageMobject(path)
-    target = s.L.circle_r * 2 * (0.98 if p.get("frame", "circle") == "circle" else 0.92)
+    grow = 1.08                     # total slow zoom over the beat; it ends exactly at the circle's size
+    target = s.L.circle_r * 2 * (0.99 if p.get("frame", "circle") == "circle" else 0.92) / grow
     im.scale_to_fit_height(target) if im.height >= im.width else im.scale_to_fit_width(target)
     im.move_to(s.L.circle_center)
+    im.set_z_index(-1)              # behind the ground, like the backdrop circle
     g = Group(im)
     s.timed_play(FadeIn(im), rt=0.7)
-    speed = 0.035
+    rate = math.log(grow) / max(1.0, s.time_left())
+    zoomed = [1.0]
 
     def zoom(m, dt):
-        m.scale(1 + speed * dt, about_point=_arr(s.L.circle_center))
+        if zoomed[0] < grow:
+            f = min(math.exp(rate * dt), grow / zoomed[0])
+            zoomed[0] *= f
+            m.scale(f, about_point=_arr(s.L.circle_center))
     im.add_updater(zoom)
     s.beat_updaters.append(im)
     below = []

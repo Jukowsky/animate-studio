@@ -23,6 +23,28 @@ from animate_studio.scene import theme as T
 from animate_studio.scene.sfx import music_bed, sfx_path
 
 
+def credit_pages(sources, vertical, per_page=None):
+    """Closing card lines: every credit wrapped to a legible width, split into pages. Never drops a credit."""
+    width = 44 if vertical else 92
+    per_page = per_page or (12 if vertical else 9)
+    lines = []
+    for src in sources:
+        words, line = src.split(), ""
+        for w in words:
+            if line and len(line) + 1 + len(w) > width:
+                lines.append(line)
+                line = "   " + w          # indent the continuation of a credit
+            else:
+                line = f"{line} {w}" if line else w
+        if line:
+            lines.append(line)
+    return [lines[i:i + per_page] for i in range(0, len(lines), per_page)] or [[]]
+
+
+def closing_duration(pages):
+    return max(5.0, 4.0 * pages)
+
+
 class ArticleVideo(Scene):
     video_data = None   # filled by render(): plan, timing, images, look, sources
 
@@ -96,7 +118,7 @@ class ArticleVideo(Scene):
         self.camera.background_color = T.BACKGROUND
 
         circle = Circle(radius=self.L.circle_r, fill_color=T.CIRCLE, fill_opacity=1,
-                        stroke_width=0).move_to(self.L.circle_center)
+                        stroke_width=0).move_to(self.L.circle_center).set_z_index(-2)
         ground_h = self.L.ground_y + self.L.H / 2
         self.ground_top = Rectangle(width=self.L.W + 0.4, height=0.5, fill_opacity=1, stroke_width=0)
         self.ground_bottom = Rectangle(width=self.L.W + 0.4, height=ground_h, fill_opacity=1, stroke_width=0)
@@ -146,21 +168,25 @@ class ArticleVideo(Scene):
             self.timed_wait(self.time_left())
             prev = group
 
-        # closing card: sources
+        # closing card: every credit, over as many pages as needed
         for m in self.beat_updaters:
             m.clear_updaters()
-        self._t0, self._target = self.renderer.time, 5.0
-        lines = [T.make_text(UI.SOURCES_HEADING, 18 * self.L.text_scale, T.INK, bold=True)]
-        for src in d.get("sources", [])[:10]:
-            lines.append(T.make_text(src, 10 * self.L.text_scale, "#5a5048"))
-        card = VGroup(*lines).arrange(DOWN, buff=0.12)
-        if card.width > self.L.W * 0.85:
-            card.scale_to_fit_width(self.L.W * 0.85)
-        card.move_to(self.L.circle_center)
+        pages = credit_pages(d.get("sources", []), self.L.vertical)
+        self._t0, self._target = self.renderer.time, closing_duration(len(pages))
         if prev is not None:
             self.timed_play(FadeOut(prev), rt=0.4)
-        self.timed_play(FadeIn(card, lag_ratio=0.1), rt=0.8)
-        self.timed_wait(self.time_left())
+        for i, lines in enumerate(pages):
+            rows = [T.make_text(UI.SOURCES_HEADING, 18 * self.L.text_scale, T.INK, bold=True)]
+            rows += [T.make_text(line, 10 * self.L.text_scale, "#5a5048") for line in lines]
+            card = VGroup(*rows).arrange(DOWN, buff=0.12)
+            if card.width > self.L.W * 0.88:
+                card.scale_to_fit_width(self.L.W * 0.88)
+            card.move_to(self.L.circle_center)
+            self.timed_play(FadeIn(card, lag_ratio=0.1), rt=0.6)
+            last = i == len(pages) - 1
+            self.timed_wait(self.time_left() / (len(pages) - i) - (0 if last else 0.35))
+            if not last:
+                self.timed_play(FadeOut(card), rt=0.3)
 
     def _add_music(self, work):
         """Licensed music bed from the config, ducked under every stretch of narration."""
@@ -170,7 +196,8 @@ class ArticleVideo(Scene):
             if bt.get("speech"):
                 speech.append((t, t + bt["speech"]))
             t += bt["duration"]
-        total = t + 5.0 + 0.7          # closing card plus transitions
+        pages = credit_pages(self.video_data.get("sources", []), self.L.vertical)
+        total = t + closing_duration(len(pages)) + 0.7          # closing card plus transitions
         out = os.path.join(work or ".", "music_bed.wav")
         self.add_sound(music_bed(self.look["music_file"], speech, total, out), gain=0)
 

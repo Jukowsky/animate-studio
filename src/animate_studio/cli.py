@@ -69,8 +69,10 @@ def _produce(name, doc, plan, cfg, fmt, quality):
     engine = cfg["tts"]["engine"]
     print(f"Narration: {engine}" + (f", {cfg['tts'].get('voice')}" if engine == "chirp3" else ""))
     timing = narrate(doc, plan, cfg["tts"], root, cfg.get("subtitles"))
-    print("Preparing images")
-    images, sources = prepare_images(plan, root, cfg.get("images", {}))
+    print("Finding images")
+    images, sources, plan = prepare_images(plan, doc, root, cfg.get("images", {}), cfg.get("planner"))
+    _write_json(os.path.join(root, "plan.json"), plan)      # beats without a fitting image were re-planned
+    print(f"  {len(images)} real image(s)")
     article_source = cfg.get("article", {}).get("source")
     sources = ([UI.TEXT_CREDIT.format(article_source)] if article_source else []) + sources
     sources.append(UI.MAP_CREDIT)

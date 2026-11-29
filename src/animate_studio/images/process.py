@@ -1,34 +1,19 @@
-"""Prepares an image for the scene: square crop, circle mask, warm tone, optional background removal."""
+"""
+Real images for the image beats of a plan: find candidates, pick one, download and prepare it
+(square crop, circle mask, warm tone, optional background removal), and collect the credits.
+
+When no candidate fits, the beat is re-planned with the rule-based template for its text, so it shows a
+figure, icon, map or number instead. A placeholder never reaches a video.
+"""
+import logging
 import os
-import textwrap
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 from animate_studio import ui_strings as UI
 
-
-def _font(size):
-    for name in ("DejaVuSans-Bold.ttf", "Arial Bold.ttf", "arialbd.ttf"):
-        try:
-            return ImageFont.truetype(name, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
-
-
-def placeholder(query, path, size=1200):
-    im = Image.new("RGB", (size, size), "#d6c6a6")
-    d = ImageDraw.Draw(im)
-    for i in range(0, size, 40):
-        d.line([(i, 0), (0, i)], fill="#cdbb98", width=3)
-        d.line([(size, i), (i, size)], fill="#cdbb98", width=3)
-    d.rectangle([60, 60, size - 60, size - 60], outline="#8a7a5c", width=8)
-    text = UI.IMAGE_PLACEHOLDER + "\n\n" + "\n".join(textwrap.wrap(query, 22))
-    d.multiline_text((size / 2, size / 2), text, fill="#5a4a32", font=_font(52), anchor="mm", align="center",
-                     spacing=14)
-    im.save(path)
-    return path
+log = logging.getLogger(__name__)
 
 
 def prepare(src, out, frame="circle", cutout=False, warm=True, size=1400):
@@ -39,7 +24,7 @@ def prepare(src, out, frame="circle", cutout=False, warm=True, size=1400):
             from rembg import remove
             im = remove(im)
         except Exception as e:
-            print(f"  background removal failed ({e.__class__.__name__}), using the full image")
+            log.warning("background removal failed (%s), using the full image", e.__class__.__name__)
     if warm and im.mode == "RGB":
         a = np.asarray(im).astype(np.float32)
         grey = a.mean(axis=2, keepdims=True)
@@ -63,24 +48,78 @@ def prepare(src, out, frame="circle", cutout=False, warm=True, size=1400):
     return out
 
 
-def prepare_images(plan, root, settings):
-    """Prepares files for the image beats of a plan. Returns {beat_id: {...}} and the list of credits."""
-    from animate_studio.images.sources import find
+def credit(c):
+    """Line for the closing card and sources.txt."""
+    return f"{c['title']} | {c.get('author') or UI.UNKNOWN_AUTHOR} | {c['license']} | {c['provider']}"
+
+
+def short_credit(c):
+    """Small credit under the image."""
+    return f"{(c.get('author') or c['provider'])[:40]}, {c['license']}"
+
+
+def queries_of(params):
+    queries = [q for q in (params.get("queries") or []) if isinstance(q, str) and q.strip()]
+    if params.get("query"):
+        queries.insert(0, params["query"])
+    if not queries and not params.get("entity") and params.get("caption"):
+        queries = [params["caption"]]
+    return queries[:4]
+
+
+def find_image(text, params, settings):
+    """(candidate, local path) for an image beat, or (None, None)."""
+    from animate_studio.images import choose, sources
+    queries, entity = queries_of(params), params.get("entity")
+    cands = sources.candidates(queries, entity)
+    usable, thumbs = cands, []
+    if cands and settings.get("chooser", "auto") != "heuristic" and choose.claude_available():
+        # Claude looks at thumbnails: only the most promising few are downloaded and shown
+        best = sorted(cands, key=lambda c: choose.score(c, queries, entity), reverse=True)[:choose.MAX_SHOWN]
+        usable = []
+        for c in best:
+            try:
+                thumbs.append(sources.download(c["thumb"]))
+                usable.append(c)
+            except Exception as e:
+                log.debug("thumbnail failed for %s (%s)", c["title"], e.__class__.__name__)
+    i = choose.pick(text, params.get("caption"), queries, entity, usable, thumbs, settings)
+    if i is None:
+        return None, None
+    chosen = usable[i]
+    try:
+        return chosen, sources.download(chosen["url"])
+    except Exception as e:
+        log.warning("download failed for %s (%s)", chosen["title"], e.__class__.__name__)
+        return None, None
+
+
+def prepare_images(plan, doc, root, settings, planner_settings=None):
+    """Finds and prepares the images of a plan. Returns (images {beat_id: info}, credits, plan); beats without
+    a fitting image come back re-planned with the rule-based template."""
+    from animate_studio.images import sources
+    from animate_studio.plan import rules
+    sources.set_user_agent(settings.get("user_agent"))
+    choose_settings = {"chooser": settings.get("chooser", "auto"),
+                       "model": (planner_settings or {}).get("model", "claude-sonnet-5-5")}
     target = os.path.join(root, "images")
     os.makedirs(target, exist_ok=True)
-    result, credits = {}, []
+    images, credits, beats = {}, [], []
     for b in plan["beats"]:
         if b.get("template") != "image":
+            beats.append(b)
             continue
         p = b.get("params") or {}
-        query = p.get("query") or p.get("caption") or "painting"
-        hit = find(query) if settings.get("download", True) else None
-        raw = hit["path"] if hit else placeholder(query, os.path.join(target, f"ph_{b['id']}.png"))
+        text = " ".join(doc["sentences"][i]["text"] for i in b["sentences"])
+        chosen, path = find_image(text, p, settings) if settings.get("download", True) else (None, None)
+        if not chosen:
+            template, params = rules.choose(text or p.get("caption", ""), allow_image=False)
+            log.info("beat %s: no fitting image, using the %s template instead", b["id"], template)
+            beats.append(dict(b, template=template, params=params))
+            continue
         out = os.path.join(target, f"b{b['id']:03d}.png")
-        prepare(raw, out, p.get("frame", "circle"), bool(p.get("cutout")), settings.get("warm_tone", True))
-        info = {"path": out}
-        if hit:
-            credits.append(f"{hit['title']} | {hit['author'] or UI.UNKNOWN_AUTHOR} | {hit['license']} | {UI.COMMONS}")
-            info.update(hit, path=out, short_credit=f"{hit['author'][:40] or UI.COMMONS}, {hit['license']}")
-        result[str(b["id"])] = info
-    return result, credits
+        prepare(path, out, p.get("frame", "circle"), bool(p.get("cutout")), settings.get("warm_tone", True))
+        images[str(b["id"])] = {**chosen, "path": out, "short_credit": short_credit(chosen)}
+        credits.append(credit(chosen))
+        beats.append(b)
+    return images, credits, dict(plan, beats=beats)
