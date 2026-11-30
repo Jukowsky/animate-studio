@@ -78,8 +78,9 @@ Run `AS lint` again (it checks the picks).
 
 `AS preview <name> --format F` renders a silent, low-resolution video with a draft voice (realistic timing,
 no cost) and prints two paths: the video and a frame sheet with one frame per beat, labelled
-`b<id> template`, the sentences and the start time. It takes a few minutes (about 2 minutes per minute of
-video on the development machine): run it with a 10 minute timeout, or in the background and wait for it.
+`b<id> template`, the sentences and the start time. It takes several minutes (about 4 minutes per minute of
+video on the development machine, less where the Montserrat fonts are installed): run it in the background
+and wait for it to finish rather than polling.
 
 It also prints beats that found no image and were drawn with an illustration instead; for those, go back to
 step 4 or choose the illustration yourself.
@@ -97,8 +98,8 @@ subject); then stop and report instead.
 
 `AS render <name> --format F` narrates with Chirp 3 HD (cached per beat, so it is paid once), finds the
 images again (the picks keep them stable) and renders at the configured quality. It takes long (about 3
-minutes per minute of video at youtube quality): run it in the background and wait. Render the final only
-once per plan; the voice costs money.
+minutes per minute of video at youtube quality, more on the development machine): run it in the background
+and wait. Render the final only once per plan; the voice costs money.
 
 If it fails its preflight because Chirp credentials are missing, stop here. Report the preview video and the
 exact command to run once `GOOGLE_APPLICATION_CREDENTIALS` is set.

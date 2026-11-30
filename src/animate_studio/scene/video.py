@@ -160,9 +160,11 @@ class ArticleVideo(Scene):
             self._add_music(d.get("work"))
 
         prev = None
+        starts = {}
         for beat in self.plan["beats"]:
             bt = self.beat_timing[str(beat["id"])]
             self._t0, self._target = self.renderer.time, bt["duration"]
+            starts[str(beat["id"])] = self._t0
             if bt.get("audio"):
                 self.add_sound(bt["audio"])
             self._register_subtitles(bt, self._t0)
@@ -198,6 +200,9 @@ class ArticleVideo(Scene):
             m.clear_updaters()
         pages = credit_pages(d.get("sources", []), self.L.vertical)
         self._t0, self._target = self.renderer.time, closing_duration(len(pages))
+        # where each beat really starts in the video (frame rounding and the small safety margin of
+        # timed_wait make beats end a little before their audio does); previews take their frames from here
+        d["beat_times"] = {"beats": starts, "closing": self._t0}
         if prev is not None:
             self.timed_play(FadeOut(prev), rt=0.4)
         for i, lines in enumerate(pages):

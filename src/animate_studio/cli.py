@@ -139,8 +139,9 @@ def _preflight(cfg):
 
 
 def _produce(name, doc, plan, cfg, fmt, quality, output=None, save_plan=True):
-    """Narration, images and render. Returns (video path, the plan as rendered, timing). save_plan writes the
-    plan back with beats that found no image re-planned; a preview leaves the writer's plan alone."""
+    """Narration, images and render. Returns (video path, what was rendered: plan, timing, images, the beat
+    start times the scene recorded). save_plan writes the plan back with beats that found no image re-planned;
+    a preview leaves the writer's plan alone."""
     from animate_studio.images.process import prepare_images
     from animate_studio.scene import theme
     from animate_studio.scene.video import render
@@ -161,7 +162,9 @@ def _produce(name, doc, plan, cfg, fmt, quality, output=None, save_plan=True):
         UI.NEWSTTS_SOURCE.format(author=doc["author"]) if doc.get("author") else "")
     sources = ([UI.TEXT_CREDIT.format(text_source)] if text_source else []) + sources
     sources.append(UI.MAP_CREDIT)
-    sources.append(UI.VOICE_CREDIT.format(CREDIT_NAMES.get(engine, engine)))
+    from animate_studio.tts.engines import PREVIEW_ONLY
+    sources.append(UI.DRAFT_VOICE_CREDIT if engine in PREVIEW_ONLY
+                   else UI.VOICE_CREDIT.format(CREDIT_NAMES.get(engine, engine)))
     with open(os.path.join(root, "sources.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(sources) + "\n")
     log.info("Render: %s, %s", fmt, quality)
@@ -171,7 +174,7 @@ def _produce(name, doc, plan, cfg, fmt, quality, output=None, save_plan=True):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     render(data, fmt, quality, root, out)
     log.info("Done: %s", out)
-    return out, plan, timing
+    return out, data
 
 
 def _check(cfg):
@@ -364,9 +367,10 @@ def _preview(a, cfg, fmt, quality):
     _preflight(cfg)
     planned = _validated(raw, doc)
     rendered = os.path.join(root, f"preview_{fmt}_with_audio.mp4")
-    _, plan, timing = _produce(a.name, doc, planned, cfg, fmt, quality, rendered, save_plan=False)
-    replanned = [b["id"] for b, p in zip(plan["beats"], planned["beats"]) if b.get("template") != p.get("template")]
-    video, sheet = preview.finish(rendered, plan, timing, root, fmt)
+    _, data = _produce(a.name, doc, planned, cfg, fmt, quality, rendered, save_plan=False)
+    replanned = [b["id"] for b, p in zip(data["plan"]["beats"], planned["beats"])
+                 if b.get("template") != p.get("template")]
+    video, sheet = preview.finish(rendered, data, root, fmt)
     if replanned:
         print("no fitting image, drawn with an illustration instead: " + ", ".join(f"b{i}" for i in replanned))
     print(f"video: {video}")

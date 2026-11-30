@@ -349,6 +349,12 @@ def test_beat_marks_follow_the_timing():
     assert [round(t, 3) for t, _ in marks] == [round(AT * 2, 3), round(2 + AT * 5, 3), round(7 + AT * 3, 3), 11.5]
     assert marks[1][1][0] == "b1  figure" and "sentences 0-1" in marks[1][1][1]
     assert marks[-1][1][0] == "closing card"
+    # where the scene says the beats really started (each ends a little before its audio)
+    real = {"beats": {"0": 0.0, "1": 1.9, "2": 6.8}, "closing": 9.7}
+    marks = beat_marks(plan, timing, real)
+    assert [round(t, 3) for t, _ in marks] == [round(AT * 1.9, 3), round(1.9 + AT * 4.9, 3),
+                                               round(6.8 + AT * 2.9, 3), 11.2]
+    assert "6.8s" in marks[2][1][1]
 
 
 def test_contact_sheet_fits_any_shape_and_turkish_labels(tmp_path):
