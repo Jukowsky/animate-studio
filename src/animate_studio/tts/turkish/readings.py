@@ -63,6 +63,8 @@ SPELLED = {
     'AP': 'A Pe',
     'TV': 'Te Ve',
     'KKTC': 'Ke Ke Te Ce',
+    # Surfaced by the unknown-initialism report on 2026-11-30 (PISA column).
+    'OECD': 'O E Ce De',
     # Only when it is not next to an amount; there expand_money says "lira".
     'TL': 'Te Le',
 }
@@ -70,7 +72,7 @@ SPELLED = {
 # Read as ordinary words; must NOT be spelled out.
 AS_WORD = {
     'NATO', 'DİSK', 'MESEM', 'KİT', 'IBAN', 'TÜRK', 'ODTÜ', 'TRT', 'ASELSAN',
-    'TOKİ', 'SEKA', 'TÜPRAŞ', 'THY', 'KESK', 'DEV',
+    'TOKİ', 'SEKA', 'TÜPRAŞ', 'THY', 'KESK', 'DEV', 'PISA',
     # Ordinary Turkish words that happen to be written in capitals.
     'NOT', 'VAR', 'YOK', 'BİR', 'SON', 'TEK', 'ÇOK', 'AMA',
     'CİMER', 'CIMER',

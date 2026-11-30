@@ -114,3 +114,12 @@ class SharedRules(unittest.TestCase):
     def test_engine_table_override(self):
         table = {**tr_readings.SPELLED, 'TKP': None, 'CHP': 'Cehape'}
         self.assertEqual(say("TKP ve CHP", spelled=table), "TKP ve Cehape")
+
+
+class SurveyNames(unittest.TestCase):
+    def test_oecd_is_spelled_and_pisa_is_a_word(self):
+        unknown = set()
+        out = tr_readings.expand_initialisms("OECD ve PISA verileri", unknown=unknown)
+        self.assertIn("O E Ce De", out)
+        self.assertIn("PISA", out)
+        self.assertEqual(unknown, set())

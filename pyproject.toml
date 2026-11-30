@@ -23,7 +23,7 @@ animate-studio = "animate_studio.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-animate_studio = ["default_config.yaml", "assets/fonts/*.ttf", "assets/fonts/OFL.txt"]
+animate_studio = ["default_config.yaml", "plan/directing.md", "assets/fonts/*.ttf", "assets/fonts/OFL.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

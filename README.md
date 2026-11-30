@@ -48,6 +48,31 @@ The scene plan comes from one of two planners:
 The plan is written to `work/<name>/plan.json`. Change any scene there and produce the video again with
 `animate-studio render <name>`. Available scenes: `animate-studio catalog`.
 
+## With Claude Code
+
+Open Claude Code in this repository and type `/article-video my_article.txt` (add `vertical` or `square` for
+another format). Claude then directs the video itself instead of a one-shot plan:
+
+1. reads the article and the directing rules, writes the plan;
+2. checks it with `animate-studio lint` (lost sentences, unknown icons or roles, text too long for the format);
+3. looks at the image candidates (`animate-studio images`, one sheet per image beat with the circle crop
+   drawn on each picture) and picks one, or gives the beat an illustration;
+4. renders a silent preview with a draft voice (`animate-studio preview`: realistic timing, nothing paid)
+   and looks at a sheet with one frame per beat, then fixes the plan, up to three rounds;
+5. renders the final video with Chirp 3 HD and reports what it made.
+
+`/revise-video <what to change>` changes a video made before ("3. sahnede harita olsun") the same way. The
+skills live in `.claude/skills/`; the directing rules they and the API planner share are in
+`src/animate_studio/plan/directing.md`. No `ANTHROPIC_API_KEY` is needed for this path: Claude Code is the
+planner. The final render still needs the Chirp credentials.
+
+```
+animate-studio start my_article.txt       # parse; print the run name and the numbered sentences
+animate-studio lint <name> [--format F]   # problems in work/<name>/plan.json; exit 1 on errors
+animate-studio images <name>              # candidate sheets and work/<name>/candidates.json ("pick" values)
+animate-studio preview <name> [--format F]  # silent preview video and frame sheet in work/<name>/
+```
+
 ## Narration
 
 The voice is Google Cloud Text-to-Speech, Chirp 3 HD (`tr-TR-Chirp3-HD-Charon` by default, or `Kore`;

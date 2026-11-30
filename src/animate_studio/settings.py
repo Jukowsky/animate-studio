@@ -28,7 +28,8 @@ FORMATS = {
 # quality: (pixel scale, frames per second)
 # "youtube" is the server preset: 1280x720 at 25 fps keeps an 8 minute column under 30 minutes
 # of rendering on one core (measured 2026-11-30)
-QUALITY = {"low": (0.5, 15), "medium": (0.6667, 30), "youtube": (0.6667, 25), "high": (1.0, 30)}
+# "preview" is what `animate-studio preview` uses: enough to judge every frame, fewer frames to draw
+QUALITY = {"preview": (0.5, 10), "low": (0.5, 15), "medium": (0.6667, 30), "youtube": (0.6667, 25), "high": (1.0, 30)}
 
 
 def _merge(base, extra):

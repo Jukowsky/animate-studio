@@ -28,6 +28,11 @@ article.txt
 
 `plan.json` can be edited by hand; `animate-studio render <name>` produces the video again from the edited plan.
 
+Claude Code can be the planner itself: the skills in `.claude/skills/` (`/article-video`, `/revise-video`) have
+Claude write the plan, check it (`lint`), pick images from candidate sheets (`images`), look at silent previews
+with a draft voice (`preview`, one frame per beat) and fix it before the final render. The directing rules in
+`plan/directing.md` are shared by these skills and the API planner.
+
 ## Commands
 
 ```
@@ -39,7 +44,11 @@ animate-studio create article.txt --format vertical --quality low --tts espeak
 animate-studio create article.txt --name ID --output FILE.mp4 --voice tr-TR-Chirp3-HD-Kore --config my.yaml
 animate-studio plan article.txt                  # plan only
 animate-studio render <name>                     # render again with the existing plan
-animate-studio catalog                           # template catalog (the text given to the LLM)
+animate-studio catalog                           # directing rules + template catalog (what a plan writer reads)
+animate-studio start article.txt                 # parse only; numbered sentences for a hand-written plan
+animate-studio lint <name> [--format F]          # problems in a hand-written plan; exit 1 on errors
+animate-studio images <name>                     # image candidate sheets and pick values (candidates.json)
+animate-studio preview <name> [--format F]       # silent draft-voice render + frame sheet in work/<name>/
 make sample                                      # sample article + hand-written sample plan (espeak)
 ```
 
@@ -55,9 +64,11 @@ src/animate_studio/
   assets/fonts/         Montserrat (OFL), registered at startup unless installed
   ui_strings.py         Turkish text the code puts on screen (closing card heading, credits)
   plan/schema.py        plan format, validation and repair
+  plan/lint.py          problems in a hand-written plan (validate repairs silently, lint reports)
+  plan/directing.md     directing rules shared by llm.py and the Claude Code skills (directing.py reads it)
   plan/rules.py         offline planner (keyword tables keyed by Turkish words: place, date, money, role, object)
   plan/llm.py           Claude planner (ANTHROPIC_API_KEY)
-  tts/engines.py        chirp3 (production) | espeak (tests only); no fallback between them
+  tts/engines.py        chirp3 (production) | espeak (tests only) | draft (silent previews only); no fallback
   tts/chirp.py          Google Cloud Chirp 3 HD client (service account, retries, request splitting)
   tts/turkish/          Turkish reading rules ported from newsTTS_Sol (normalize.py, readings.py)
   tts/spoken.py         spoken form of a sentence and the written to spoken token mapping
@@ -75,6 +86,9 @@ src/animate_studio/
   scene/templates.py    scene templates (TEMPLATES); their docstrings are the LLM catalog
   scene/sfx.py          sound effects generated in code, ducked music bed from a licensed file
   scene/video.py        ArticleVideo scene and render()
+  preview.py            silent preview: strip the audio, one frame per beat on a contact sheet
+  sheets.py             contact sheets (frames, image candidates) with Turkish labels
+.claude/skills/         Claude Code skills: article-video (article to video), revise-video (change a video)
 examples/               sample article and sample plan
 docs/DEPLOY.md          Ubuntu VPS setup (packages, fonts, credentials, config, check, systemd sketch)
 work/, output/, cache/  generated files, in the current directory by default (not in git)

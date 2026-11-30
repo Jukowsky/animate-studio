@@ -267,7 +267,8 @@ def image(s, p):
             entity (optional English Wikipedia title of the named person, place, organisation, event or work,
             e.g. "Dutch East India Company"; its lead image is tried first),
             caption (short caption under the image),
-            frame: circle|rectangle, cutout: true removes the background around a person
+            frame: circle|rectangle, cutout: true removes the background around a person,
+            pick (optional): the candidate to use, a "pick" value from `animate-studio images`
     If no fitting freely licensed image exists, the beat is drawn with an illustrated template instead."""
     path = (p.get("_image") or {}).get("path")
     if not path:
@@ -392,7 +393,8 @@ def bullet_list(s, p):
 @template("object")
 def object_view(s, p):
     """Icon of an object or idea, with a label. params: icon (coin|coin_stack|ship|building|factory|train|car|castle|
-    document|share|ledger|scales|clock|chart|chart_down|box|door|house|question|lightning),
+    document|share|ledger|scales|clock|chart|chart_down|box|door|house|question|lightning|bank|goods|law|
+    stock_exchange; chart is growth, chart_down is decline),
     name (short label under the icon), count (1-5, repeated side by side)"""
     n = max(1, min(5, int(p.get("count", 1))))
     group = VGroup(*[I.icon(p.get("icon", "box")) for _ in range(n)]).arrange(RIGHT, buff=0.15)
