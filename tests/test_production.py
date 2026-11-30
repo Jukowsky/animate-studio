@@ -103,3 +103,27 @@ def restore_paths():
     saved = (S.WORK, S.OUTPUT, S.CACHE)
     yield
     S.WORK, S.OUTPUT, S.CACHE = saved
+
+
+def test_failed_render_stops_the_frame_writer_thread():
+    """Manim's writer thread is not a daemon: if it kept waiting, a failed render would never exit."""
+    import threading
+    from queue import Queue
+    from types import SimpleNamespace
+
+    from animate_studio.scene.video import stop_writer
+
+    q = Queue()
+
+    def listen():
+        while q.get()[1] is not None:
+            pass
+
+    thread = threading.Thread(target=listen)
+    thread.start()
+    closed = []
+    writer = SimpleNamespace(queue=q, writer_thread=thread,
+                             video_container=SimpleNamespace(close=lambda: closed.append(True)))
+    stop_writer(SimpleNamespace(renderer=SimpleNamespace(file_writer=writer)))
+    assert not thread.is_alive() and closed
+    stop_writer(SimpleNamespace())                    # a scene that failed before rendering anything

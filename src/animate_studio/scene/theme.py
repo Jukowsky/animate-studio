@@ -97,13 +97,25 @@ def _purge_broken_text_cache():
                 pass
 
 
+TEXT_ATTEMPTS = 4
+
+
 def _text(content, **kw):
+    """Text() with a guard for empty cache files. Now and then (seen during renders, never in isolation)
+    Pango has not finished writing a text's SVG when Manim reads it, or a killed run left an empty one.
+    Waiting a moment lets the file be completed or removed; then the text is laid out again."""
+    import gc
+    import time
     import xml.etree.ElementTree as ET
-    try:
-        return Text(content, **kw)
-    except ET.ParseError:
-        _purge_broken_text_cache()
-        return Text(content, **kw)
+    for attempt in range(TEXT_ATTEMPTS):
+        try:
+            return Text(content, **kw)
+        except ET.ParseError:
+            if attempt == TEXT_ATTEMPTS - 1:
+                raise
+            gc.collect()
+            time.sleep(0.2 * (attempt + 1))
+            _purge_broken_text_cache()
 
 
 def make_text(content, size=24, color=INK, bold=False, weight=None):

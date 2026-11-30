@@ -237,3 +237,12 @@ def test_credit_pages_keep_every_credit():
     text = " ".join(line.strip() for p in pages for line in p)
     assert all(f"Görsel {i} |" in text for i in range(30))
     assert all(len(line) <= 43 for p in pages for line in p)
+
+
+def test_credit_lines_never_start_with_a_separator():
+    credits = ["Vereenigde Oostindische Compagnie spiegelretourschip Amsterdam replica.jpg | McKarri | CC BY-SA 3.0 "
+               "| Wikimedia Commons", "Harita: Natural Earth (kamu malı)"]
+    for vertical in (True, False):
+        lines = [line for p in credit_pages(credits, vertical) for line in p]
+        assert not any(line.startswith("|") for line in lines)
+        assert "replica.jpg |" in " ".join(lines)

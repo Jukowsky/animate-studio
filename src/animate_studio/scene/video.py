@@ -14,7 +14,7 @@ import logging
 import os
 import shutil
 
-from manim import Circle, FadeIn, FadeOut, Rectangle, Scene, VGroup, config, tempconfig
+from manim import Circle, FadeIn, FadeOut, Rectangle, RoundedRectangle, Scene, VGroup, config, tempconfig
 
 from animate_studio import ui_strings as UI
 from animate_studio.scene import templates as TP
@@ -30,14 +30,18 @@ def credit_pages(sources, vertical, per_page=None):
     per_page = per_page or (12 if vertical else 8)
     lines = []
     for src in sources:
-        # break at the " | " separators first, inside a part only when the part itself is too long
-        line = ""
-        for i, part in enumerate(src.split(" | ")):
-            piece = part if i == 0 else "| " + part
+        # break at the " | " separators first, inside a part only when the part itself is too long;
+        # a separator stays at the end of its line, never starts the next one
+        line, parts = "", src.split(" | ")
+        for i, part in enumerate(parts):
+            words = part.split()
+            if words and i < len(parts) - 1:
+                words[-1] += " |"
+            piece = " ".join(words)
             if line and len(line) + 1 + len(piece) > width:
                 lines.append(line)
                 line = ""
-            for w in piece.split():
+            for w in words:
                 if line and len(line) + 1 + len(w) > width:
                     lines.append(line)
                     line = ""
@@ -198,15 +202,24 @@ class ArticleVideo(Scene):
             self.timed_play(FadeOut(prev), rt=0.4)
         for i, lines in enumerate(pages):
             heading = T.make_text(UI.SOURCES_HEADING, 20 * self.L.text_scale, T.INK, weight="ULTRABOLD")
-            card = VGroup(heading)
+            text, bottom = VGroup(heading), heading
             if lines:
                 body = T.stack([T.make_text(line, 13 * self.L.text_scale, "#5a5048") for line in lines], leading=1.9)
-                card.add(T.place_below(body, heading, 1.3 * heading.cap_height()))
+                text.add(T.place_below(body, heading, 1.3 * heading.cap_height()))
+                bottom = body
+            # a paper panel behind the credits, sized from the text metrics, so the circle edge never
+            # runs through the lines
+            pad = 1.6 * heading.cap_height()
+            top, base = heading.cap_top(), bottom.baseline()
+            panel = RoundedRectangle(width=text.width + 2 * pad, height=top - base + 2 * pad, corner_radius=0.5 * pad,
+                                     fill_color=T.PAPER, fill_opacity=1, stroke_width=0)
+            panel.move_to([text.get_center()[0], (top + base) / 2, 0])
+            card = VGroup(panel, text)
             if card.width > self.L.W * 0.9:
                 card.scale_to_fit_width(self.L.W * 0.9)
             if card.height > self.L.H * 0.8:
                 card.scale_to_fit_height(self.L.H * 0.8)
-            card.move_to([0, self.L.circle_center[1], 0])
+            card.shift([0, self.L.circle_center[1], 0] - panel.get_center())
             self.timed_play(FadeIn(card, lag_ratio=0.1), rt=0.6)
             last = i == len(pages) - 1
             self.timed_wait(self.time_left() / (len(pages) - i) - (0 if last else 0.35))
@@ -236,6 +249,21 @@ class ArticleVideo(Scene):
         return []
 
 
+def stop_writer(scene):
+    """Stops Manim's frame writer thread after a failed render. It is not a daemon thread: left waiting on
+    its queue, it keeps the process alive after the error, so the CLI would never exit."""
+    writer = getattr(getattr(scene, "renderer", None), "file_writer", None)
+    thread = getattr(writer, "writer_thread", None)
+    if thread is None or not thread.is_alive():
+        return
+    writer.queue.put((-1, None))
+    thread.join(timeout=30)
+    try:
+        writer.video_container.close()
+    except Exception:                       # a half-written partial file is discarded anyway
+        pass
+
+
 def render(data, fmt, quality, work, out):
     from animate_studio.settings import FORMATS, QUALITY
     f = FORMATS[fmt]
@@ -247,7 +275,11 @@ def render(data, fmt, quality, work, out):
     with tempconfig(opts):
         ArticleVideo.video_data = data
         scene = ArticleVideo()
-        scene.render()
+        try:
+            scene.render()
+        except BaseException:
+            stop_writer(scene)
+            raise
         path = scene.renderer.file_writer.movie_file_path
     shutil.copy(str(path), out)
     return out

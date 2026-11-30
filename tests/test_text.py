@@ -59,6 +59,34 @@ def test_broken_text_cache_heals(tmp_path):
     assert config.media_dir != str(tmp_path)
 
 
+def test_text_retries_until_the_svg_is_readable(monkeypatch):
+    import xml.etree.ElementTree as ET
+    real, calls = T.Text, []
+
+    def flaky(content, **kw):
+        calls.append(content)
+        if len(calls) < 3:                      # an unfinished SVG twice, then a good one
+            raise ET.ParseError("no element found: line 1, column 0")
+        return real(content, **kw)
+
+    monkeypatch.setattr(T, "Text", flaky)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    t = T.make_text("Gereken sermaye,", 20)
+    assert len(calls) == 3 and len(t) == len("Gereken sermaye,")
+
+
+def test_text_gives_up_after_a_few_attempts(monkeypatch):
+    import xml.etree.ElementTree as ET
+
+    def broken(content, **kw):
+        raise ET.ParseError("no element found")
+
+    monkeypatch.setattr(T, "Text", broken)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    with pytest.raises(ET.ParseError):
+        T.make_text("Bozuk", 20)
+
+
 def test_one_glyph_per_character_so_words_can_be_coloured():
     line = "Toprağı azdı ama"
     t = T.make_text(line, 24)
