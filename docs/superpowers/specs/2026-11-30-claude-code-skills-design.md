@@ -63,7 +63,8 @@ started by hand from Claude Code.
   unknown template, role, pose or icon, image without a search, a pick not among the candidates, broken map
   points) and warnings (ignored fields, durations on narrated beats, text longer than fits the format, long
   dashes, repetition). Exit 1 on errors. `render` and `preview` log the same problems.
-  Text limits were measured per format with the bundled font (*my call*: vertical is the default for lint).
+  Text limits were measured per format with the bundled font; the CLI checks the configured format unless
+  `--format` says otherwise.
 - `animate-studio images <name>`: per image beat, up to 8 licensed candidates on a numbered sheet with the
   circle crop drawn on each, plus `candidates.json` with a `pick` value per candidate (file title, else URL;
   *my call*: titles are readable and survive beat renumbering). `find_image` honours `params.pick` while it is
@@ -72,8 +73,10 @@ started by hand from Claude Code.
   5.8 per second and pauses at commas and sentence ends, so beat lengths and word times are realistic.
 - `animate-studio preview <name> [--format F]`: lint, draft voice, the new `preview` quality (960x540 at 10
   fps, *my call*), audio track removed, `work/<name>/preview_<format>.mp4` and a frame sheet with one frame
-  per beat at 80% of its length, labelled with beat id, template, sentences and start time. The writer's
-  plan is not overwritten; beats that found no image are listed.
+  per beat at 80% of its length, labelled with beat id, template, sentences and start time. Beat starts
+  come from the scene itself: each beat ends a little before its audio (the 0.35 s silent tail absorbs it),
+  so summed durations drift by about 0.1 s per beat. The writer's plan is not overwritten; beats that found
+  no image are listed.
 - Skills in `.claude/skills/`: `article-video` (setup, read, write, lint, pick images, preview, look and fix
   up to three rounds, final render, report) with `review-checklist.md`, and `revise-video`.
 
