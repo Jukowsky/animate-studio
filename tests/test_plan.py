@@ -24,6 +24,8 @@ def test_rule_choices():
     assert rules.choose("Hollanda küçük bir ülkeydi.")[0] == "map"
     assert rules.choose("1602'de ve 1610'da yasalar çıktı.")[0] == "timeline"
     assert rules.choose("Tüccar ile esnaf kavga etti.")[0] == "two_figures"
+    template, params = rules.choose("Bugün kiralar 12.000 TL'yi aştı.")
+    assert template == "number" and params["value"] == "12.000" and params["unit"] == "TL"
 
 
 def test_validate_repairs():

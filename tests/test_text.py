@@ -46,6 +46,19 @@ def test_place_below_clears_multi_line_blocks():
     assert body.cap_top() < head[-1].baseline()          # below the last line of the title
 
 
+def test_broken_text_cache_heals(tmp_path):
+    from manim import config, tempconfig
+    with tempconfig({"media_dir": str(tmp_path)}):
+        first = T.make_text("Önbellek deneme", 20)
+        svgs = list((tmp_path / "texts").glob("*.svg"))
+        assert svgs
+        for f in svgs:
+            f.write_text("", encoding="utf-8")          # what a run killed mid-write leaves behind
+        again = T.make_text("Önbellek deneme", 20)
+        assert len(again) == len(first)
+    assert config.media_dir != str(tmp_path)
+
+
 def test_one_glyph_per_character_so_words_can_be_coloured():
     line = "Toprağı azdı ama"
     t = T.make_text(line, 24)

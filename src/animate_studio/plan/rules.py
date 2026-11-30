@@ -77,7 +77,8 @@ _E = {
     "berlin duvarı": ("Berlin Wall", ["Berlin Wall"], "Berlin Duvarı"),
 }
 ENTITY = {k: {"entity": e, "queries": q, "caption": c} for k, (e, q, c) in _E.items()}
-NUMBER = re.compile(r"(%\s?\d+[.,]?\d*|\d+[.,]?\d*\s*(?:milyon|milyar|bin|trilyon)|yüzde\s?\d+)\s*(\w+)?", re.I)
+NUMBER = re.compile(r"(%\s?\d+[.,]?\d*|\d+[.,]?\d*\s*(?:milyon|milyar|bin|trilyon)|yüzde\s?\d+"
+                    r"|\d{1,3}(?:\.\d{3})+(?:,\d+)?)\s*(\w+)?", re.I)
 YEAR = re.compile(r"\b(1[0-9]{3}|20[0-9]{2})(?:['’]?\w*)?")
 
 
@@ -93,7 +94,8 @@ def choose(text, allow_image=True):
     m = NUMBER.search(text)
     if m:
         return "number", {"value": m.group(1).strip(), "unit": (m.group(2) or "").strip(),
-                          "icon": "coin_stack" if re.search(r"florin|lira|dolar|para|sermaye", low) else "chart"}
+                          "icon": "coin_stack" if re.search(r"florin|lira|dolar|avro|euro|para|sermaye|\btl\b|₺|\$|€",
+                                                            low) else "chart"}
     entities = _find(ENTITY, text)
     if allow_image and entities:
         e = entities[0][1]

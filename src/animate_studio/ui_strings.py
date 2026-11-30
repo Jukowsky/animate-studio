@@ -4,6 +4,7 @@ everything else in the codebase is English.
 """
 SOURCES_HEADING = "KAYNAKLAR"
 TEXT_CREDIT = "Metin: {}"
+NEWSTTS_SOURCE = "{author}, soL"          # text credit for newsTTS_Sol columns
 MAP_CREDIT = "Harita: Natural Earth (kamu malı)"
 VOICE_CREDIT = "Seslendirme: {} (sentetik ses)"
 UNKNOWN_AUTHOR = "bilinmiyor"

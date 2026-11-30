@@ -1,7 +1,7 @@
 # Production overhaul: English codebase, Chirp 3 voice, automatic images, text alignment
 
 Date: 2026-11-29
-Status: draft, awaiting approval
+Status: approved (owner: "do everything, don't ask", 2026-11-30); phases 0 to 5 implemented, phase 6 waits for credentials
 
 ## 1. Intent
 
@@ -338,3 +338,24 @@ Exact module boundaries beyond the map in 8.1 and exact English parameter words;
 and pause detection algorithms; the metric-based text positioning technique; loudness target and
 ducking implementation; candidate scoring; cache expiry; log format; the rule-based image dictionary;
 image frequency tuning; quality preset after measurement.
+
+## 11. Implementation notes (2026-11-30)
+
+- **Phase 0.** 44.5 s of video at 720p30 took 170 s on one pinned core (3.8x real time), so an 8-minute column
+  would take about 31 minutes; at 25 fps about 25.5. Server preset `youtube` = 1280x720 at 25 fps. The VPS
+  core may be slower: measure there (docs/DEPLOY.md, section 8).
+- **Dev voice.** No credentials on the dev machine and espeak-ng could not be installed without an admin prompt,
+  so dev renders used edge-tts through a scratchpad wrapper (not part of the product) as a stand-in for Chirp.
+  Its pauses exercised the sentence-boundary detection on real neural speech.
+- **Wikimedia rate limits (new in 2026).** 10 requests/minute without contact information in the User-Agent,
+  200 with it. The default User-Agent carries no personal data; requests are paced and 429 Retry-After is
+  honoured; `images.user_agent` lifts the limit. Thumbnails are only downloaded when Claude chooses.
+- **Fonts.** Registering Montserrat per process makes Pango slow on Windows (about 6 s per new text). The fonts
+  are therefore installed on the server (docs/DEPLOY.md, section 3); registration is only the fallback, and
+  `check` warns about it.
+- **Claude calls** (planner and image choice) use the configured model (`claude-sonnet-5-5`) with the
+  server-side refusal fallback; a refusal or error falls back to the rule-based plan or the heuristic choice.
+- **Config** moved into the package (`default_config.yaml`); user files only hold overrides.
+- **Text.** Every text is measured with an invisible reference "H" (baseline and cap height) and positioned by
+  that band; subtitles are one line per chunk and highlighting only recolours glyphs.
+

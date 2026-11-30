@@ -7,7 +7,7 @@ import urllib.request
 from manim import Circle, Intersection, Polygon, VGroup
 
 from animate_studio.scene.theme import MAP_BORDER, MAP_OTHER
-from animate_studio.settings import CACHE, ensure_dir
+from animate_studio import settings as S
 
 URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
        "ne_50m_admin_0_countries.geojson")
@@ -17,7 +17,7 @@ _data = None
 def data():
     global _data
     if _data is None:
-        path = os.path.join(ensure_dir(CACHE, "map"), "ne_50m_countries.geojson")
+        path = os.path.join(S.ensure_dir(S.CACHE, "map"), "ne_50m_countries.geojson")
         if not os.path.exists(path):
             urllib.request.urlretrieve(URL, path)
         with open(path, encoding="utf-8") as f:

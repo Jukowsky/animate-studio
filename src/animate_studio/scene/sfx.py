@@ -10,7 +10,7 @@ import wave
 
 import numpy as np
 
-from animate_studio.settings import CACHE, ensure_dir
+from animate_studio import settings as S
 
 SR = 44100
 PEAK = 0.5            # -6 dBFS
@@ -69,7 +69,7 @@ SFX = {"coins": _coins, "stamp": _stamp, "whoosh": _whoosh, "pop": _pop, "tick":
 
 
 def sfx_path(name):
-    target = ensure_dir(CACHE, "sfx")
+    target = S.ensure_dir(S.CACHE, "sfx")
     path = os.path.join(target, f"{name}_{VERSION}.wav")
     if not os.path.exists(path):
         _write(path, SFX[name]())

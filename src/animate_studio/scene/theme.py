@@ -83,11 +83,34 @@ class Label(VGroup):
         return self.band_center()[1] + band_span(self) / 2
 
 
+def _purge_broken_text_cache():
+    """Removes unreadable SVGs from Manim's text cache (left behind by a run killed while writing)."""
+    import xml.etree.ElementTree as ET
+    from manim import config
+    for path in glob.glob(os.path.join(config.get_dir("text_dir"), "*.svg")):
+        try:
+            ET.parse(path)
+        except (ET.ParseError, OSError):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+
+def _text(content, **kw):
+    import xml.etree.ElementTree as ET
+    try:
+        return Text(content, **kw)
+    except ET.ParseError:
+        _purge_broken_text_cache()
+        return Text(content, **kw)
+
+
 def make_text(content, size=24, color=INK, bold=False, weight=None):
     """One line of text as a Label. Use this for all text (never call Text directly)."""
     register_fonts()
     weight = weight or ("BOLD" if bold else "NORMAL")
-    probe = Text("H" + str(content), font=FONT, font_size=size, color=color, weight=weight, disable_ligatures=True)
+    probe = _text("H" + str(content), font=FONT, font_size=size, color=color, weight=weight, disable_ligatures=True)
     ref, glyphs = probe.submobjects[0], probe.submobjects[1:]
     label = Label(*glyphs)
     band_mid = (ref.get_top()[1] + ref.get_bottom()[1]) / 2

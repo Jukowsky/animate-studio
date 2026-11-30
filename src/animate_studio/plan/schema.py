@@ -27,8 +27,15 @@ def validate(plan, doc, fallback=None):
     fallback(beat_text) -> (template, params) picks a rule-based template where one is needed."""
     pick = fallback or (lambda _text: _default())
     n = len(doc["sentences"])
-    seen, kept = set(), []
+    # newsTTS_Sol transcripts: title and byline are narrated over the opening title card
+    intro = [i for i in doc.get("intro") or [] if 0 <= i < n]
+    seen, kept = set(intro), []
+    if intro:
+        kept.append({"sentences": intro, "template": "title",
+                     "params": {"text": doc.get("title") or "", "subtitle": doc.get("author") or ""}})
     for b in plan.get("beats", []):
+        if intro and b.get("template") == "title" and not b.get("sentences"):
+            continue        # the narrated opening card replaces a silent one
         ids = [i for i in dict.fromkeys(b.get("sentences", []))
                if isinstance(i, int) and 0 <= i < n and i not in seen]
         if b.get("sentences") and not ids:

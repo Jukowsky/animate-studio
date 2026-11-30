@@ -19,6 +19,9 @@ MAX_SHOWN = 6           # candidates shown to Claude per beat
 FALLBACK_MODELS = ("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5")
 UNWANTED = ("map", "logo", "flag", "coat of arms", "diagram", "signature", "chart", "seal", "icon", "stamp",
             "screenshot", "text", "plan of")
+# Shots that show part of the subject rather than the subject people picture; a smaller penalty
+PARTIAL = ("ceiling", "interior", "inside", "detail", "plaque", "staircase", "stairs", "entrance", "door",
+           "window", "close-up", "closeup", "model of", "miniature")
 
 PROMPT = """You pick the picture for one beat of a Turkish explainer video. The picture fills a circle while
 the narration plays, so it must show what the narration is about: the named person, place, building, object,
@@ -56,6 +59,7 @@ def score(c, queries, entity=None):
             s -= 2.0                      # panoramas and strips crop badly into a circle
     asked = " ".join(tr_lower(q) for q in queries)
     s -= sum(1.5 for u in UNWANTED if u in text and u not in asked)
+    s -= sum(1.0 for u in PARTIAL if u in text and u not in asked)
     return s
 
 

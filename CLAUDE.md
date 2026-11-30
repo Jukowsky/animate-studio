@@ -32,21 +32,27 @@ article.txt
 
 ```
 pip install -e ".[all]"                          # install (Linux: first libpango1.0-dev libcairo2-dev pkg-config)
-make test                                        # unit tests (no rendering needed)
-animate-studio create article.txt                # video in one step
-animate-studio create article.txt --format horizontal --quality low --tts espeak
+make test                                        # unit tests (no video rendering; text tests render glyphs)
+animate-studio check                             # credentials, libraries, fonts, directories
+animate-studio create article.txt                # video in one step; prints the output path, exit 0 or 1
+animate-studio create article.txt --format vertical --quality low --tts espeak
+animate-studio create article.txt --name ID --output FILE.mp4 --voice tr-TR-Chirp3-HD-Kore --config my.yaml
 animate-studio plan article.txt                  # plan only
 animate-studio render <name>                     # render again with the existing plan
 animate-studio catalog                           # template catalog (the text given to the LLM)
-make sample                                      # sample article + hand-written sample plan
+make sample                                      # sample article + hand-written sample plan (espeak)
 ```
 
 ## Folders
 
 ```
 src/animate_studio/
-  article.py            article parsing, tr_lower / tr_upper
-  settings.py           config loading, paths, formats and quality presets
+  article.py            article parsing (plain articles and newsTTS_Sol transcripts), tr_lower / tr_upper
+  settings.py           packaged defaults + user config, work/output/cache paths, formats, quality presets
+  default_config.yaml   every config key with its default
+  checks.py             preflight checks (create fails fast; `animate-studio check` runs them all)
+  cli.py                command line, logging, exit codes
+  assets/fonts/         Montserrat (OFL), registered at startup unless installed
   ui_strings.py         Turkish text the code puts on screen (closing card heading, credits)
   plan/schema.py        plan format, validation and repair
   plan/rules.py         offline planner (keyword tables keyed by Turkish words: place, date, money, role, object)
@@ -62,7 +68,7 @@ src/animate_studio/
   images/licenses.py    license filter (public domain, CC0, CC BY, CC BY-SA only; unknown means no)
   images/choose.py      Claude picks among thumbnails, or a heuristic score; "none fits" is an answer
   images/process.py     find, pick, download, crop, circle mask, warm tone; re-plans beats without an image
-  scene/theme.py        colours, text, Layout (vertical/horizontal/square positions)
+  scene/theme.py        colours, Layout, metric text: make_text, center_on, stack, place_below, boxed, pill
   scene/figures.py      figure generator (roles, hair, hats, glasses, arms and poses)
   scene/icons.py        object icons (ICONS table)
   scene/maps.py         Natural Earth map, clipping to the circle
@@ -70,7 +76,8 @@ src/animate_studio/
   scene/sfx.py          sound effects generated in code, ducked music bed from a licensed file
   scene/video.py        ArticleVideo scene and render()
 examples/               sample article and sample plan
-work/, output/, cache/  generated files (not in git)
+docs/DEPLOY.md          Ubuntu VPS setup (packages, fonts, credentials, config, check, systemd sketch)
+work/, output/, cache/  generated files, in the current directory by default (not in git)
 ```
 
 ## Rules
@@ -86,7 +93,9 @@ work/, output/, cache/  generated files (not in git)
 4. **Positions come from `s.L`.** Never write fixed coordinates; use `s.L.circle_center`, `s.L.circle_r`,
    `s.L.ground_y`, `s.L.subtitle_y`, `s.L.label_y`, `s.L.W`, `s.L.H`, `s.L.figure_scale`, `s.L.text_scale`.
    Every template must work in vertical, horizontal and square format.
-5. **Colours and text come from `theme.py`.** Use `make_text()`, never call `Text` directly.
+5. **Colours and text come from `theme.py`.** Use `make_text()`, never call `Text` directly. Position text with
+   `center_on`, `stack`, `place_below`, `boxed` and `pill` (font metrics), not `move_to` / `next_to` /
+   `arrange`, which use the ink box and let İ, Ü, Ş or descenders push text off centre.
 6. **Images are freely licensed only.** `images/licenses.py` rejects everything except public domain, CC0, CC BY
    and CC BY-SA; NC, ND and unrecognised licenses are never accepted. Every credit goes into the `sources` list
    and onto the closing card. Never loosen this filter, and never add a placeholder image: a beat without a

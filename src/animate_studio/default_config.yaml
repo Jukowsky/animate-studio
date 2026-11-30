@@ -1,6 +1,16 @@
+# Packaged defaults. Override any key with your own file: animate-studio create ... --config my.yaml
+# (or ANIMATE_STUDIO_CONFIG=my.yaml); only the keys you set change.
+
 video:
-  format: vertical       # vertical (9:16, Shorts/Reels) | horizontal (16:9, YouTube) | square
-  quality: high          # low (fast preview) | medium | youtube (720p25, the server preset) | high
+  format: horizontal     # horizontal (16:9, YouTube) | vertical (9:16, Shorts/Reels) | square
+  quality: youtube       # youtube (720p25, the server preset) | low (fast preview) | medium | high
+
+paths:                   # empty: ./work, ./output, ./cache under the current directory
+  work: ""               # or ANIMATE_STUDIO_WORK
+  output: ""             # or ANIMATE_STUDIO_OUTPUT
+  cache: ""              # or ANIMATE_STUDIO_CACHE
+
+log_level: INFO          # DEBUG | INFO | WARNING (-v on the command line means DEBUG)
 
 planner:
   kind: auto             # auto: Claude if ANTHROPIC_API_KEY is set, rule-based otherwise | llm | rules
@@ -28,7 +38,7 @@ look:
   music_file: ""         # licensed music file to play under the narration (ducked); empty: no music
   sfx: true
   subtitle_highlight: true   # the word being spoken is yellow
-  font: ""               # empty: system default, e.g. "Montserrat"
+  font: ""               # empty: the bundled Montserrat; or the name of any installed font family
 
 article:
-  source: ""             # article source shown on the closing card, e.g. "Author Name, Publication"
+  source: ""             # text credit on the closing card; empty: taken from a newsTTS_Sol byline if present

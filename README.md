@@ -1,11 +1,12 @@
 # animate-studio
 
 Turns a Turkish article into a narrated explainer video whose picture is in sync with the voice. The only
-input is the plain text of the article.
+input is the plain text of the article; nobody edits anything by hand.
 
-The video has flat illustrated figures with name tags, maps, real photos and paintings (found automatically in
-freely licensed archives, shown with a slow zoom), number and timeline highlights, red label bands and
-word-by-word subtitles. Formats: vertical (Shorts, Reels), horizontal (YouTube) and square.
+The video has flat illustrated figures with name tags, maps, real photos and paintings (found automatically
+in freely licensed archives, shown with a slow zoom), number and timeline highlights, red label bands and
+word-by-word subtitles, set in Montserrat. Formats: horizontal (YouTube, the default), vertical (Shorts,
+Reels) and square.
 
 The code, configuration and docs are in English; the videos (narration, subtitles, on-screen text) are Turkish.
 
@@ -14,23 +15,38 @@ The code, configuration and docs are in English; the videos (narration, subtitle
 ```
 pip install -e ".[all]"
 ```
-On Linux first: `sudo apt install libpango1.0-dev libcairo2-dev pkg-config`. LaTeX is not needed.
-Everything is free; planning with Claude is optional and uses your own API key.
+On Linux first: `sudo apt install libpango1.0-dev libcairo2-dev pkg-config`. LaTeX and FFmpeg are not needed.
+Install the bundled fonts (`src/animate_studio/assets/fonts/*.ttf`) on any machine that renders often; on
+Windows, double-click each file and choose Install. Server setup: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Use
 
 ```
-animate-studio create my_article.txt
+animate-studio check                                   # credentials, libraries, fonts, directories
+animate-studio create my_article.txt                   # article to video in one step
+animate-studio create my_article.txt --name my-id --output videos/my-id.mp4 --voice tr-TR-Chirp3-HD-Kore
+animate-studio create my_article.txt --format vertical --quality low
 ```
-The result is in `output/`. If the article was copied from a news site, photo captions and promo lines such as
-"takip edin" are skipped automatically. Short lines without final punctuation are section headings.
+
+`create` prints the path of the video on stdout and exits with 0; on failure it exits with 1 and says why
+on stderr. Preflight checks run before anything is synthesised. Folders `work/`, `output/` and `cache/` are
+created in the current directory unless the config or `ANIMATE_STUDIO_WORK` / `_OUTPUT` / `_CACHE` say
+otherwise.
+
+Configuration: every key and its default is in `src/animate_studio/default_config.yaml`. Pass your own file
+with `--config my.yaml` (or `ANIMATE_STUDIO_CONFIG`); it only needs the keys you change.
+
+If the article was copied from a news site, photo captions and promo lines such as "takip edin" are skipped.
+Short lines without final punctuation are section headings. Transcripts written by the newsTTS_Sol pipeline
+are recognised: the title and the byline are narrated over the opening card and the closing card credits
+the author and soL.
 
 The scene plan comes from one of two planners:
 - If `ANTHROPIC_API_KEY` is set, Claude reads the article and picks the best visual for every group of sentences.
-- Otherwise the rule-based planner looks at place, date, money, person and object words.
+- Otherwise the rule-based planner looks at place, date, money, person, object and well-known-name words.
 
-The plan is written to `work/<name>/plan.json`. Change any scene you do not like there and produce the video
-again with `animate-studio render <name>`. Available scenes: `animate-studio catalog`.
+The plan is written to `work/<name>/plan.json`. Change any scene there and produce the video again with
+`animate-studio render <name>`. Available scenes: `animate-studio catalog`.
 
 ## Narration
 
@@ -52,20 +68,27 @@ they are refined from the audio. Every beat is levelled to the same loudness; mu
 
 ## Real images
 
-Images are found automatically; nobody edits a plan. The planner marks the beats that name a real person,
-place, building, artwork, object, document or event, with English search queries and, where there is one, the
-English Wikipedia title. Candidates come from the Wikipedia lead image and Wikidata, then Wikimedia Commons
-search, then Openverse. With `ANTHROPIC_API_KEY` set, Claude looks at the most promising thumbnails and
-picks one or rejects them all; otherwise a heuristic score decides. A beat with no fitting image is drawn
-with an illustration instead; no placeholder ever reaches a video. Results are cached in `cache/images/`.
+The planner marks the beats that name a real person, place, building, artwork, object, document or event,
+with English search queries and, where there is one, the English Wikipedia title. Candidates come from the
+Wikipedia lead image and Wikidata, then Wikimedia Commons search, then Openverse. With `ANTHROPIC_API_KEY`
+set, Claude looks at the most promising thumbnails and picks one or rejects them all; otherwise a heuristic
+score decides. A beat with no fitting image is drawn with an illustration instead; no placeholder ever
+reaches a video. Results are cached in `cache/images/`.
 
 Wikimedia allows 10 API requests per minute to clients without contact information and 200 per minute to
 clients that identify themselves; the tool paces itself accordingly. To get the higher limit, set
-`images.user_agent` in the config to something like `animate-studio/0.2 (you@example.org)`.
+`images.user_agent` in your config to something like `animate-studio/0.2 (you@example.org)`.
+
+## Text
+
+All text is set in Montserrat (SIL Open Font License, bundled) and positioned by font metrics: labels,
+pills and subtitles are centred on their baseline and cap height, so dotted capitals, cedillas and
+descenders never push them off centre. Each subtitle chunk is one line; the word being spoken changes colour
+and nothing moves.
 
 ## Rights
 
 Images are only taken from public domain or freely licensed (CC0, CC BY, CC BY-SA) files; unknown licenses
 are rejected. Every credit goes on the closing card of the video (over several pages if needed) and into
 `work/<name>/sources.txt`. Get permission from the author or publisher before voicing and publishing someone
-else's article.
+else's article. Montserrat is used under the SIL Open Font License (`src/animate_studio/assets/fonts/OFL.txt`).
