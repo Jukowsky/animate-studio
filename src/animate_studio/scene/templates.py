@@ -16,7 +16,8 @@ from animate_studio.article import tr_upper
 from animate_studio.scene import figures as F
 from animate_studio.scene import icons as I
 from animate_studio.scene import maps as M
-from animate_studio.scene.theme import BLUE, INK, NAME_TAG, ORANGE, PAPER, RED, make_text
+from animate_studio.scene.theme import (BLUE, INK, MUTED, NAME_TAG, ORANGE, PAPER, RED, band_span, boxed,
+                                        center_on, make_text, pill, place_below, stack)
 
 TEMPLATES = {}
 
@@ -48,16 +49,12 @@ def _card(content, size=18, fill=PAPER, text_color=INK, max_width=None):
     t = centered(content, size, text_color, True, 18)
     if max_width and t.width > max_width:
         t.scale_to_fit_width(max_width)
-    box = RoundedRectangle(width=t.width + 0.3, height=t.height + 0.22, corner_radius=0.05, fill_color=fill,
-                           fill_opacity=1, stroke_color="#cbbfa6", stroke_width=1.5)
-    return VGroup(box, t.move_to(box))
+    c = t.cap_height()
+    return boxed(t, fill, pad_x=0.9 * c, pad_y=0.8 * c, radius=0.35 * c, stroke_color="#cbbfa6", stroke_width=1.5)
 
 
 def _pill(content, color=NAME_TAG, size=13):
-    t = make_text(tr_upper(content), size, "#ffffff", bold=True)
-    box = RoundedRectangle(width=t.width + 0.14, height=t.height + 0.09, corner_radius=0.03, fill_color=color,
-                           fill_opacity=1, stroke_width=0)
-    return VGroup(box, t.move_to(box))
+    return pill(content, color, size)
 
 
 def _wrap(content, n):
@@ -74,8 +71,8 @@ def _wrap(content, n):
 
 
 def centered(content, size, color=INK, bold=False, n=18):
-    """Multi-line text with centred lines."""
-    return VGroup(*[make_text(line, size, color, bold) for line in _wrap(content, n).split("\n")]).arrange(DOWN, buff=0.08)
+    """Multi-line text with centred lines and evenly spaced baselines."""
+    return stack([make_text(line, size, color, bold) for line in _wrap(content, n).split("\n")])
 
 
 def _figure(s, d, x, scale=1.0):
@@ -84,12 +81,11 @@ def _figure(s, d, x, scale=1.0):
 
 
 def label_band(s, content):
-    t = make_text(tr_upper(content), 22 * s.L.text_scale, "#ffffff", bold=True)
+    t = make_text(tr_upper(content), 22 * s.L.text_scale, "#ffffff", weight="ULTRABOLD")
     if t.width > s.L.W * 0.8:
         t.scale_to_fit_width(s.L.W * 0.8)
-    box = RoundedRectangle(width=t.width + 0.4, height=t.height + 0.25, corner_radius=0.04, fill_color=RED,
-                           fill_opacity=1, stroke_width=0)
-    return VGroup(box, t.move_to(box)).move_to([0, s.L.label_y, 0])
+    c = t.cap_height()
+    return boxed(t, RED, pad_x=1.1 * c, pad_y=0.75 * c, radius=0.25 * c).move_to([0, s.L.label_y, 0])
 
 
 # ---------------- templates ----------------
@@ -97,13 +93,17 @@ def label_band(s, content):
 def title(s, p):
     """Large title inside the circle. For the opening, a section change or one striking phrase.
     params: text (short, at most 6 words), subtitle (optional smaller line), year (optional, e.g. "1602")"""
-    g = VGroup()
+    head = stack([make_text(line, 30 * s.L.text_scale, INK, weight="ULTRABOLD")
+                  for line in _wrap(tr_upper(p.get("text", "")), 14).split("\n")])
+    g = VGroup(head)
     if p.get("year"):
-        g.add(make_text(str(p["year"]), 40 * s.L.text_scale, RED, bold=True))
-    g.add(centered(tr_upper(p.get("text", "")), 30 * s.L.text_scale, INK, True, 14))
+        year = make_text(str(p["year"]), 40 * s.L.text_scale, RED, weight="ULTRABOLD")
+        center_on(year, head.band_center() + UP * (band_span(head) / 2 + 0.5 * head.cap_height()
+                                                   + year.cap_height() / 2 + 0.25))
+        g.add(year)
     if p.get("subtitle"):
-        g.add(centered(p["subtitle"], 16 * s.L.text_scale, "#6b6158", False, 26))
-    g.arrange(DOWN, buff=0.2)
+        sub = centered(p["subtitle"], 16 * s.L.text_scale, MUTED, False, 26)
+        g.add(place_below(sub, head, 1.1 * head.cap_height()))
     if g.width > s.L.circle_r * 1.7:
         g.scale_to_fit_width(s.L.circle_r * 1.7)
     g.move_to(s.L.circle_center)
@@ -292,12 +292,19 @@ def image(s, p):
     s.beat_updaters.append(im)
     below = []
     if p.get("caption"):
-        below.append(_pill(p["caption"], NAME_TAG, 12)
-                     .move_to(_arr(s.L.circle_center) + DOWN * (s.L.circle_r * 0.86)))
+        cap = _pill(p["caption"], NAME_TAG, 15 * s.L.text_scale)
+        cap.move_to(_arr(s.L.circle_center) + DOWN * (s.L.circle_r * 0.80))
+        below.append(cap)
     credit = (p.get("_image") or {}).get("short_credit")
     if credit:
-        below.append(make_text(credit, 9, "#6b6158")
-                     .move_to(_arr(s.L.circle_center) + DOWN * (s.L.circle_r * 1.02)))
+        # photo credit in the bottom-right corner of the frame, clear of subtitles and label bands
+        note = make_text(credit, 10 * s.L.text_scale, "#ffffff")
+        if note.width > s.L.W * 0.6:
+            note.scale_to_fit_width(s.L.W * 0.6)
+        margin = 1.6 * note.cap_height()
+        center_on(note, [s.L.W / 2 - margin - note.width / 2, -s.L.H / 2 + margin + note.cap_height() / 2, 0])
+        note.set_opacity(0.85)
+        below.append(note)
     if below:
         under = VGroup(*below)
         g.add(under)
@@ -337,16 +344,17 @@ def number(s, p):
             icon (see object; default coin_stack)"""
     ic = I.icon(p.get("icon", "coin_stack"))
     ic.scale_to_fit_height(s.L.circle_r * 0.55).move_to(_arr(s.L.circle_center) + UP * s.L.circle_r * 0.38)
-    value = make_text(str(p.get("value", "")), 44 * s.L.text_scale, RED, bold=True)
+    value = make_text(str(p.get("value", "")), 44 * s.L.text_scale, RED, weight="ULTRABOLD")
     if value.width > s.L.circle_r * 1.7:
         value.scale_to_fit_width(s.L.circle_r * 1.7)
-    value.move_to(_arr(s.L.circle_center) + DOWN * s.L.circle_r * 0.15)
+    center_on(value, _arr(s.L.circle_center) + DOWN * s.L.circle_r * 0.15)
     g = Group(ic, value)
     s.sfx("coins", -8)
     s.timed_play(FadeIn(ic, shift=DOWN * 0.3, lag_ratio=0.05), rt=0.7)
     s.timed_play(Write(value), rt=0.6)
     if p.get("unit"):
-        unit = make_text(tr_upper(p["unit"]), 18 * s.L.text_scale, INK, bold=True).next_to(value, DOWN, buff=0.12)
+        unit = place_below(make_text(tr_upper(p["unit"]), 18 * s.L.text_scale, INK, bold=True), value,
+                           0.45 * value.cap_height())
         g.add(unit)
         s.timed_play(FadeIn(unit), rt=0.3)
     return g

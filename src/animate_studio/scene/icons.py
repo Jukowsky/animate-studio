@@ -2,7 +2,7 @@
 from manim import PI, Arc, Circle, Line, Polygon, Rectangle, RoundedRectangle, VGroup
 
 from animate_studio import ui_strings as UI
-from animate_studio.scene.theme import GOLD, INK, RED, make_text
+from animate_studio.scene.theme import GOLD, INK, RED, center_on, make_text
 
 
 def _rect(w, h, color, x=0.0, y=0.0, r=0.0):
@@ -100,7 +100,7 @@ def document():
 
 def share():
     g = document()
-    g.add(make_text(UI.SHARE_ICON, 14, "#6b5a3a", bold=True).move_to([0, 0.42, 0]))
+    g.add(center_on(make_text(UI.SHARE_ICON, 14, "#6b5a3a", bold=True), [0, 0.42, 0]))
     return g
 
 
@@ -157,7 +157,7 @@ def lightning(color=RED):
 
 def question():
     return VGroup(Circle(radius=0.3, fill_color=GOLD, fill_opacity=1, stroke_width=0),
-                  make_text("?", 34, "#ffffff", bold=True))
+                  center_on(make_text("?", 34, "#ffffff", bold=True), [0, 0, 0]))
 
 
 def house():

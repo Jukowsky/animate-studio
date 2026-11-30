@@ -10,31 +10,37 @@ For every beat:
 Subtitles update themselves on every frame from the word times, so picture and sound cannot drift.
 """
 import bisect
+import logging
 import os
 import shutil
-import traceback
 
-import numpy as np
-from manim import DOWN, Circle, FadeIn, FadeOut, Rectangle, RoundedRectangle, Scene, VGroup, config, tempconfig
+from manim import Circle, FadeIn, FadeOut, Rectangle, Scene, VGroup, config, tempconfig
 
 from animate_studio import ui_strings as UI
 from animate_studio.scene import templates as TP
 from animate_studio.scene import theme as T
 from animate_studio.scene.sfx import music_bed, sfx_path
 
+log = logging.getLogger(__name__)
+
 
 def credit_pages(sources, vertical, per_page=None):
     """Closing card lines: every credit wrapped to a legible width, split into pages. Never drops a credit."""
-    width = 44 if vertical else 92
-    per_page = per_page or (12 if vertical else 9)
+    width = 40 if vertical else 80
+    per_page = per_page or (12 if vertical else 8)
     lines = []
     for src in sources:
-        words, line = src.split(), ""
-        for w in words:
-            if line and len(line) + 1 + len(w) > width:
+        # break at the " | " separators first, inside a part only when the part itself is too long
+        line = ""
+        for i, part in enumerate(src.split(" | ")):
+            piece = part if i == 0 else "| " + part
+            if line and len(line) + 1 + len(piece) > width:
                 lines.append(line)
-                line = "   " + w          # indent the continuation of a credit
-            else:
+                line = ""
+            for w in piece.split():
+                if line and len(line) + 1 + len(w) > width:
+                    lines.append(line)
+                    line = ""
                 line = f"{line} {w}" if line else w
         if line:
             lines.append(line)
@@ -70,18 +76,32 @@ class ArticleVideo(Scene):
             self.add_sound(sfx_path(name), gain=gain)
 
     # ---------- subtitles ----------
-    def _subtitle_mob(self, chunk, active):
-        words = VGroup(*[T.make_text(w["w"], 22 * self.L.text_scale,
-                                     T.GOLD if (i == active and self.highlight_word) else "#ffffff", bold=True)
-                         for i, w in enumerate(chunk)])
-        words.arrange(np.array([1.0, 0, 0]), buff=0.09)
-        for w in words:   # align the baseline
-            w.align_to(words[0], DOWN)
-        if words.width > self.L.W * 0.86:
-            words.scale_to_fit_width(self.L.W * 0.86)
-        box = RoundedRectangle(width=words.width + 0.26, height=words.height + 0.2, corner_radius=0.14,
-                               fill_color=T.SUBTITLE_BOX, fill_opacity=0.88, stroke_width=0)
-        return VGroup(box, words.move_to(box)).move_to([0, self.L.subtitle_y, 0])
+    def _subtitle_base(self, i):
+        """The chunk as one line of text in a box, built once per chunk. Each word's glyph range is kept,
+        so highlighting changes only colours and nothing moves from word to word."""
+        if i not in self._sub_cache:
+            chunk = self._sub_chunk[i]
+            line = " ".join(w["w"] for w in chunk)
+            label = T.make_text(line, 23 * self.L.text_scale, "#ffffff", weight="BOLD")
+            if label.width > self.L.W * 0.86:
+                label.scale_to_fit_width(self.L.W * 0.86)
+            c = label.cap_height()
+            box = T.boxed(label, T.SUBTITLE_BOX, pad_x=0.9 * c, pad_y=0.85 * c, radius=0.6 * c, opacity=0.9)
+            box.move_to([0, self.L.subtitle_y, 0])
+            ranges, pos = [], 0
+            for w in chunk:
+                ranges.append((pos, pos + len(w["w"])))
+                pos += len(w["w"]) + 1
+            self._sub_cache[i] = (box, ranges)
+        return self._sub_cache[i]
+
+    def _subtitle_mob(self, i, active):
+        box, ranges = self._subtitle_base(i)
+        m = box.copy()
+        if self.highlight_word and 0 <= active < len(ranges):
+            start, end = ranges[active]
+            m[1][start:end].set_color(T.GOLD)
+        return m
 
     def _update_subtitle(self, m):
         t = self.renderer.time
@@ -98,7 +118,7 @@ class ArticleVideo(Scene):
         if key is None:
             m.become(VGroup())
         else:
-            m.become(self._subtitle_mob(self._sub_chunk[key[0]], key[1]))
+            m.become(self._subtitle_mob(*key))
 
     def _register_subtitles(self, beat_timing, t0):
         for chunk in beat_timing.get("chunks", []):
@@ -115,6 +135,7 @@ class ArticleVideo(Scene):
         self.highlight_word = self.look.get("subtitle_highlight", True)
         self.beat_updaters = []
         self._sub_start, self._sub_end, self._sub_chunk, self._sub_offset = [], [], [], []
+        self._sub_cache = {}
         self.camera.background_color = T.BACKGROUND
 
         circle = Circle(radius=self.L.circle_r, fill_color=T.CIRCLE, fill_opacity=1,
@@ -157,8 +178,8 @@ class ArticleVideo(Scene):
             try:
                 group = draw(self, params)
             except Exception:
-                print(f"  beat {beat['id']} ({beat.get('template')}) could not be drawn, showing a plain title")
-                traceback.print_exc()
+                log.warning("beat %s (%s) could not be drawn, showing a plain title", beat["id"],
+                            beat.get("template"), exc_info=True)
                 group = TP.TEMPLATES["title"](self, {"text": params.get("text", "")})
             if beat.get("label"):
                 band = TP.label_band(self, beat["label"])
@@ -176,12 +197,16 @@ class ArticleVideo(Scene):
         if prev is not None:
             self.timed_play(FadeOut(prev), rt=0.4)
         for i, lines in enumerate(pages):
-            rows = [T.make_text(UI.SOURCES_HEADING, 18 * self.L.text_scale, T.INK, bold=True)]
-            rows += [T.make_text(line, 10 * self.L.text_scale, "#5a5048") for line in lines]
-            card = VGroup(*rows).arrange(DOWN, buff=0.12)
-            if card.width > self.L.W * 0.88:
-                card.scale_to_fit_width(self.L.W * 0.88)
-            card.move_to(self.L.circle_center)
+            heading = T.make_text(UI.SOURCES_HEADING, 20 * self.L.text_scale, T.INK, weight="ULTRABOLD")
+            card = VGroup(heading)
+            if lines:
+                body = T.stack([T.make_text(line, 13 * self.L.text_scale, "#5a5048") for line in lines], leading=1.9)
+                card.add(T.place_below(body, heading, 1.3 * heading.cap_height()))
+            if card.width > self.L.W * 0.9:
+                card.scale_to_fit_width(self.L.W * 0.9)
+            if card.height > self.L.H * 0.8:
+                card.scale_to_fit_height(self.L.H * 0.8)
+            card.move_to([0, self.L.circle_center[1], 0])
             self.timed_play(FadeIn(card, lag_ratio=0.1), rt=0.6)
             last = i == len(pages) - 1
             self.timed_wait(self.time_left() / (len(pages) - i) - (0 if last else 0.35))

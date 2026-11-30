@@ -22,5 +22,8 @@ animate-studio = "animate_studio.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+animate_studio = ["assets/fonts/*.ttf", "assets/fonts/OFL.txt"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

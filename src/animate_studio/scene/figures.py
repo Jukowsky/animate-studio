@@ -11,8 +11,7 @@ import math
 
 from manim import PI, Circle, Dot, Ellipse, Line, Polygon, Rectangle, Rotate, RoundedRectangle, Sector, VGroup
 
-from animate_studio.article import tr_upper
-from animate_studio.scene.theme import NAME_TAG, make_text
+from animate_studio.scene.theme import NAME_TAG, pill
 
 SKINS = ["#f1c9a5", "#e2b08a", "#c98f66", "#8d5a3b"]
 HAIR_COLOR = "#3b2a1f"
@@ -146,10 +145,8 @@ def figure(role="generic", name=None, skin=0, tag_color=NAME_TAG, **custom):
     g.add(_hat(o.get("hat"), o.get("hat_color", "#2a2522")))
 
     if name:
-        t = make_text(tr_upper(name), 13, "#ffffff", bold=True)
-        box = RoundedRectangle(width=t.width + 0.14, height=t.height + 0.09, corner_radius=0.03,
-                               fill_color=tag_color, fill_opacity=1, stroke_width=0)
-        tag = VGroup(box, t.move_to(box)).move_to([0, max(0.82, g.get_top()[1] + 0.14), 0])
+        tag = pill(name, tag_color, 13).move_to([0, 0, 0])
+        tag.move_to([0, max(0.82, g.get_top()[1] + 0.14), 0])
         g.add(tag)
         g.name_tag = tag
     g.left_arm, g.right_arm, g.left_shoulder, g.right_shoulder = left, right, left_sh, right_sh

@@ -236,4 +236,4 @@ def test_credit_pages_keep_every_credit():
     assert len(pages) > 1 and all(len(p) <= 12 for p in pages)
     text = " ".join(line.strip() for p in pages for line in p)
     assert all(f"Görsel {i} |" in text for i in range(30))
-    assert all(len(line) <= 47 for p in pages for line in p)
+    assert all(len(line) <= 43 for p in pages for line in p)
