@@ -65,6 +65,9 @@ SPELLED = {
     'KKTC': 'Ke Ke Te Ce',
     # Surfaced by the unknown-initialism report on 2026-11-30 (PISA column).
     'OECD': 'O E Ce De',
+    # Surfaced by the unknown-initialism report on 2026-12-01 (Mao column).
+    'ÇKP': 'Çe Ka Pe',
+    'İTÜ': 'İ Te Ü',
     # Only when it is not next to an amount; there expand_money says "lira".
     'TL': 'Te Le',
 }

@@ -123,3 +123,10 @@ class SurveyNames(unittest.TestCase):
         self.assertIn("O E Ce De", out)
         self.assertIn("PISA", out)
         self.assertEqual(unknown, set())
+
+    def test_party_and_university_initialisms(self):
+        unknown = set()
+        out = tr_readings.expand_initialisms("ÇKP ve İTÜ", unknown=unknown)
+        self.assertIn("Çe Ka Pe", out)
+        self.assertIn("İ Te Ü", out)
+        self.assertEqual(unknown, set())
