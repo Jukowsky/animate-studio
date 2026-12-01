@@ -58,6 +58,12 @@ def closing_duration(pages):
 class ArticleVideo(Scene):
     video_data = None   # filled by render(): plan, timing, images, look, sources
 
+    def setup(self):
+        # The subtitle updater moves from word to word during waits too. Manim writes a wait as one frozen
+        # frame unless something has a time-based updater, so without this the subtitle stopped on one
+        # chunk for the rest of every beat once its animations were over (seen 2026-12-01).
+        self.always_update_mobjects = True
+
     # ---------- time budget ----------
     def elapsed(self):
         return self.renderer.time - self._t0

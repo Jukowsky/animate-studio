@@ -65,3 +65,11 @@ def test_subtitles_already_shown_are_dropped_from_the_cache():
     assert set(s._sub_cache) == {1}
     s._subtitle_base(2)
     assert set(s._sub_cache) == {2}
+
+
+def test_waits_are_rendered_frame_by_frame_so_subtitles_move_on():
+    """Manim freezes a wait into one frame unless the scene asks to update every frame; the subtitle
+    updater has no dt parameter, so without the flag the subtitle stopped for the rest of each beat."""
+    s = ArticleVideo.__new__(ArticleVideo)
+    s.setup()
+    assert s.always_update_mobjects is True
