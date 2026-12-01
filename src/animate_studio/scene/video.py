@@ -19,7 +19,7 @@ from manim import Circle, FadeIn, FadeOut, Rectangle, RoundedRectangle, Scene, V
 from animate_studio import ui_strings as UI
 from animate_studio.scene import templates as TP
 from animate_studio.scene import theme as T
-from animate_studio.scene.sfx import music_bed, sfx_path
+from animate_studio.scene.sfx import mix_sounds, music_bed, sfx_path
 
 log = logging.getLogger(__name__)
 
@@ -79,11 +79,31 @@ class ArticleVideo(Scene):
         if self.look.get("sfx", True):
             self.add_sound(sfx_path(name), gain=gain)
 
+    # ---------- sound ----------
+    def add_sound(self, sound_file, time_offset=0, gain=None, **kwargs):
+        """Records a sound at the current time instead of handing it to Manim. Manim overlays each sound onto
+        one growing track and copies the whole track every time, which on a long video costs hundreds of MB
+        per sound and runs out of memory; the scene mixes everything once at the end (_mix_soundtrack)."""
+        if self.renderer.skip_animations:
+            return
+        self._sounds.append((str(sound_file), self.renderer.time + time_offset, gain))
+
+    def _mix_soundtrack(self, work):
+        if not self._sounds:
+            return
+        out = os.path.join(work or ".", "soundtrack.wav")
+        mix_sounds(self._sounds, out)
+        self.renderer.file_writer.add_sound(out, 0, None)
+
     # ---------- subtitles ----------
     def _subtitle_base(self, i):
         """The chunk as one line of text in a box, built once per chunk. Each word's glyph range is kept,
         so highlighting changes only colours and nothing moves from word to word."""
         if i not in self._sub_cache:
+            # subtitles only move forward: earlier chunks never come back, so their mobjects are dropped
+            # (a long video has well over a thousand chunks; kept, they hold hundreds of MB)
+            for k in [k for k in self._sub_cache if k < i]:
+                del self._sub_cache[k]
             chunk = self._sub_chunk[i]
             line = " ".join(w["w"] for w in chunk)
             label = T.make_text(line, 23 * self.L.text_scale, "#ffffff", weight="BOLD")
@@ -138,6 +158,7 @@ class ArticleVideo(Scene):
         self.L = T.Layout(config.frame_width, config.frame_height)
         self.highlight_word = self.look.get("subtitle_highlight", True)
         self.beat_updaters = []
+        self._sounds = []
         self._sub_start, self._sub_end, self._sub_chunk, self._sub_offset = [], [], [], []
         self._sub_cache = {}
         self.camera.background_color = T.BACKGROUND
@@ -230,6 +251,7 @@ class ArticleVideo(Scene):
             self.timed_wait(self.time_left() / (len(pages) - i) - (0 if last else 0.35))
             if not last:
                 self.timed_play(FadeOut(card), rt=0.3)
+        self._mix_soundtrack(d.get("work"))
 
     def _add_music(self, work):
         """Licensed music bed from the config, ducked under every stretch of narration."""

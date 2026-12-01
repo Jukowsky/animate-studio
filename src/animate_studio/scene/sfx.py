@@ -93,3 +93,31 @@ def music_bed(music_file, speech, total, out, bed_db=-24.0, duck_db=-12.0, ramp=
     fade = np.minimum(1, t / 1.0) * np.minimum(1, (total - t) / 2.5)
     A.write(out, A.soft_limit(x * gain * fade, -6.0), SR)
     return out
+
+
+def mix_sounds(sounds, out, sr=SR):
+    """Mixes [(path, start seconds, gain dB or None)] into one mono track and writes it to `out`. Sounds add
+    up and the sum is clipped, as Manim's own overlay does; a file used more than once (sound effects) is read
+    once. Returns the track length in seconds."""
+    from collections import Counter
+
+    from animate_studio.tts import audio as A
+    uses = Counter(path for path, _, _ in sounds)
+    cache = {}
+    track = np.zeros(int((max(start for _, start, _ in sounds) + 30) * sr), dtype=np.float32)
+    end = 0
+    for path, start, gain in sounds:
+        x = cache.get(path)
+        if x is None:
+            x = A.read(path, sr).astype(np.float32)
+            if uses[path] > 1:
+                cache[path] = x
+        if gain:
+            x = x * np.float32(A.db(gain))
+        i = max(0, int(round(start * sr)))
+        if i + len(x) > len(track):
+            track = np.concatenate([track, np.zeros(i + len(x) - len(track) + sr, dtype=np.float32)])
+        track[i:i + len(x)] += x
+        end = max(end, i + len(x))
+    A.write(out, track[:end], sr)
+    return end / sr
