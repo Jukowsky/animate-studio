@@ -24,6 +24,13 @@ Below it is written `AS`.
   (work/ is not in git). Article text never goes into any other file of the repository.
 - Run `AS check` once. If the voice line fails (no Chirp credentials), you can still plan and preview, but
   you will stop before the final render (step 7).
+- If the font line warns that Montserrat is not installed, do not render with it: every new text then costs
+  seconds and memory that is never freed, and a long video crashes. Write `work/<name>/run.yaml` with
+  `look: {font: "Segoe UI"}` (any installed family) and tell the user they can install the bundled fonts
+  instead.
+- If the article is not a newsTTS_Sol transcript, put its author and outlet in the same file
+  (`article: {source: "Yazar Adı, Yayın"}`) so the closing card credits the text.
+- When `work/<name>/run.yaml` exists, pass `--config work/<name>/run.yaml` to `preview` and `render`.
 
 ## 1. Read the article
 
@@ -78,9 +85,9 @@ Run `AS lint` again (it checks the picks).
 
 `AS preview <name> --format F` renders a silent, low-resolution video with a draft voice (realistic timing,
 no cost) and prints two paths: the video and a frame sheet with one frame per beat, labelled
-`b<id> template`, the sentences and the start time. It takes several minutes (about 4 minutes per minute of
-video on the development machine, less where the Montserrat fonts are installed): run it in the background
-and wait for it to finish rather than polling.
+`b<id> template`, the sentences and the start time. With an installed font a 33 minute video took 12
+minutes on the development machine: run it in the background and wait for it to finish rather than polling.
+A long video gives a tall sheet: crop it into slices of about 24 tiles and read them one by one.
 
 It also prints beats that found no image and were drawn with an illustration instead; for those, go back to
 step 4 or choose the illustration yourself.

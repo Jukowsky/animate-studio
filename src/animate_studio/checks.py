@@ -68,8 +68,11 @@ def font():
     theme.register_fonts()
     if theme.FONT != "Montserrat" or not theme.registered_at_runtime:
         return "ok", f"{theme.FONT} is installed"
-    return "warn", ("Montserrat is not installed system-wide; it is registered per run, which can make text "
-                    "layout slow. Install the files in animate_studio/assets/fonts (see docs/DEPLOY.md).")
+    return "warn", ("Montserrat is not installed system-wide, so it is registered per run. On Windows every new "
+                    "text then takes about 5 s and keeps about 128 MB that is never freed (measured 2026-12-01): "
+                    "a video longer than a few minutes runs out of memory. Install the files in "
+                    "animate_studio/assets/fonts (see docs/DEPLOY.md) or set look.font to an installed family, "
+                    "e.g. \"Segoe UI\".")
 
 
 def claude(cfg):
